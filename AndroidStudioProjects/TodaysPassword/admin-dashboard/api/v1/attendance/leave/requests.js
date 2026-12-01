@@ -10,10 +10,7 @@ function getLeaves() {
     }
   } catch (e) {}
 
-  return [
-    { id: 'LR-49102', employeeId: 'PULSO004', employeeName: 'Rupesh Naik', leaveType: 'Earned Leave', startDate: '07/12/2026', endDate: '09/12/2026', totalDays: 2, reason: 'family function', requestDate: '27/11/2026 13:44', status: 'Pending' },
-    { id: 'LR-88215', employeeId: 'PULSO004', employeeName: 'Rupesh Naik', leaveType: 'Sick Leave', startDate: '22/12/2026', endDate: '28/12/2026', totalDays: 6, reason: 'trip', requestDate: '30/11/2026 17:12', status: 'Pending' }
-  ];
+  return [];
 }
 
 function saveLeaves(leaves) {
@@ -45,7 +42,7 @@ export default function handler(req, res) {
       leaveRequests.unshift({
         id: newLeave.id || `LR-${Math.floor(10000 + Math.random() * 90000)}`,
         employeeId: newLeave.employeeId,
-        employeeName: newLeave.employeeName || 'Rupesh Naik',
+        employeeName: newLeave.employeeName || 'Employee',
         leaveType: newLeave.leaveType || 'Casual Leave',
         startDate: newLeave.startDate,
         endDate: newLeave.endDate,
