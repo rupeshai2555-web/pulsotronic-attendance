@@ -9,7 +9,6 @@ function getLeaves() {
       return JSON.parse(data);
     }
   } catch (e) {}
-
   return [];
 }
 
@@ -19,7 +18,7 @@ function saveLeaves(leaves) {
   } catch (e) {}
 }
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -30,30 +29,40 @@ export default function handler(req, res) {
 
   let leaveRequests = getLeaves();
 
-  if (req.method === 'POST' || (req.url && req.url.includes('apply'))) {
-    const newLeave = req.body || {};
-    if (newLeave.status) {
-      const idx = leaveRequests.findIndex(l => l.id === newLeave.id);
+  if (req.method === 'POST') {
+    let body = req.body;
+    if (!body || Object.keys(body).length === 0) {
+      body = await new Promise((resolve) => {
+        let data = '';
+        req.on('data', chunk => { data += chunk; });
+        req.on('end', () => {
+          try { resolve(JSON.parse(data)); } catch (e) { resolve({}); }
+        });
+      });
+    }
+
+    if (body.status && body.id) {
+      const idx = leaveRequests.findIndex(l => l.id === body.id);
       if (idx !== -1) {
-        leaveRequests[idx].status = newLeave.status;
+        leaveRequests[idx].status = body.status;
         saveLeaves(leaveRequests);
       }
-    } else if (newLeave.employeeId) {
+    } else if (body.employeeId) {
       leaveRequests.unshift({
-        id: newLeave.id || `LR-${Math.floor(10000 + Math.random() * 90000)}`,
-        employeeId: newLeave.employeeId,
-        employeeName: newLeave.employeeName || 'Employee',
-        leaveType: newLeave.leaveType || 'Casual Leave',
-        startDate: newLeave.startDate,
-        endDate: newLeave.endDate,
-        totalDays: newLeave.totalDays || 1,
-        reason: newLeave.reason || '',
+        id: body.id || `LR-${Math.floor(10000 + Math.random() * 90000)}`,
+        employeeId: body.employeeId,
+        employeeName: body.employeeName || 'Employee',
+        leaveType: body.leaveType || 'Casual Leave',
+        startDate: body.startDate || '',
+        endDate: body.endDate || '',
+        totalDays: body.totalDays || 1,
+        reason: body.reason || '',
         requestDate: new Date().toLocaleString(),
         status: 'Pending'
       });
       saveLeaves(leaveRequests);
     }
-    return res.status(200).json({ isSuccess: true });
+    return res.status(200).json({ isSuccess: true, received: body });
   }
 
   return res.status(200).json(leaveRequests);
