@@ -23,8 +23,9 @@ export default async function handler(req, res) {
         });
       }
 
-      if (body.status && body.id) {
-        const updateRes = await fetch(`${SUPABASE_URL}/rest/v1/LeaveRequests?RequestId=eq.${body.id}`, {
+      if (body.status && (body.id || body.RequestId)) {
+        const leaveId = body.id || body.RequestId;
+        const updateRes = await fetch(`${SUPABASE_URL}/rest/v1/LeaveRequests?RequestId=eq.${leaveId}`, {
           method: 'PATCH',
           headers: {
             'apikey': SUPABASE_KEY,
@@ -36,7 +37,15 @@ export default async function handler(req, res) {
         });
         const result = await updateRes.json();
         return res.status(200).json({ isSuccess: true, result });
-      } else if (body.employeeId) {
+      } else if (body.employeeId || body.EmployeeId) {
+        const empId = body.employeeId || body.EmployeeId;
+        const leaveType = body.leaveType || body.LeaveType || 'Casual Leave';
+        const startDate = body.startDate || body.StartDate || new Date().toISOString().slice(0, 10);
+        const endDate = body.endDate || body.EndDate || new Date().toISOString().slice(0, 10);
+        const totalDays = body.totalDays || body.TotalDays || 1;
+        const reason = body.reason || body.Reason || '';
+        const reqId = body.id || body.Id || `LR-${Math.floor(10000 + Math.random() * 90000)}`;
+
         const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/LeaveRequests`, {
           method: 'POST',
           headers: {
@@ -46,13 +55,13 @@ export default async function handler(req, res) {
             'Prefer': 'return=representation'
           },
           body: JSON.stringify({
-            RequestId: body.id || `LR-${Math.floor(10000 + Math.random() * 90000)}`,
-            EmployeeId: body.employeeId,
-            LeaveType: body.leaveType || 'Casual Leave',
-            StartDate: body.startDate || new Date().toISOString().slice(0, 10),
-            EndDate: body.endDate || new Date().toISOString().slice(0, 10),
-            TotalDays: body.totalDays || 1,
-            Reason: body.reason || '',
+            RequestId: reqId,
+            EmployeeId: empId,
+            LeaveType: leaveType,
+            StartDate: startDate,
+            EndDate: endDate,
+            TotalDays: totalDays,
+            Reason: reason,
             Status: 'Pending'
           })
         });
