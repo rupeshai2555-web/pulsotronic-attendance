@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Covers the root of the file system -->
+    <root-path name="root" path="." />
+    <!-- Covers context.getFilesDir() -->
+    <files-path name="internal_files" path="." />
+    <!-- Covers context.getCacheDir() -->
+    <cache-path name="internal_cache" path="." />
+    <!-- Covers context.getExternalFilesDir() -->
+    <external-path name="external_files" path="." />
+</paths>
