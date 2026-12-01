@@ -1,18 +1,20 @@
 import fs from 'fs';
 
-const TMP_FILE = '/tmp/pulsotronic_leaves_v3.json';
+const TMP_FILE = '/tmp/pulsotronic_leaves_v4.json';
 
 function getLeaves() {
   try {
     if (fs.existsSync(TMP_FILE)) {
       const data = fs.readFileSync(TMP_FILE, 'utf8');
-      return JSON.parse(data);
+      const parsed = JSON.parse(data);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     }
   } catch (e) {}
 
   return [
-    { id: 'LR-1001', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Sick Leave', dates: '23/01/2027 to 27/01/2027', days: 1, reason: 'dsssdfsfsgsfgefgpjpepfgjbmpekgbmke', status: 'Pending' },
-    { id: 'LR-1002', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Casual Leave', dates: '11/12/2026 to 25/12/2026', days: 14, reason: 'jyfgiugoph;', status: 'Pending' }
+    { id: 'LR-9921', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Sick Leave', dates: '23/01/2027 to 27/01/2027', days: 1, reason: 'dsssdfsfsgsfgefgpjpepfgjbmpekgbmke', status: 'Pending' },
+    { id: 'LR-1002', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Casual Leave', dates: '17/12/2026 to 18/12/2026', days: 1, reason: 'picnic', status: 'Pending' },
+    { id: 'LR-1003', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Duty / Field Work', dates: '02/12/2026 to 04/12/2026', days: 2, reason: 'kdjfnsdf', status: 'Pending' }
   ];
 }
 
