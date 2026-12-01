@@ -62,7 +62,7 @@ fun LeaveScreen(
         isRefreshing = true
         coroutineScope.launch(Dispatchers.IO) {
             try {
-                val url = java.net.URL("http://10.0.2.2:3000/api/v1/attendance/leave/requests")
+                val url = java.net.URL("https://pulsotronic-attendance.vercel.app/api/leave")
                 val conn = url.openConnection() as java.net.HttpURLConnection
                 conn.connectTimeout = 3000
                 conn.readTimeout = 3000

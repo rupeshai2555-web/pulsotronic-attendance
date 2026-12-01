@@ -59,43 +59,40 @@ class AttendanceRepository(private val context: Context) {
     // Sync remote profile from Web Admin Dashboard (checks http://10.0.2.2:3000 and http://10.0.2.2:3002)
     suspend fun syncRemoteEmployeeProfile(empId: String) {
         withContext(Dispatchers.IO) {
-            val ports = listOf(3000, 3002, 3001)
-            for (port in ports) {
-                try {
-                    val url = java.net.URL("http://10.0.2.2:$port/api/employees")
-                    val conn = url.openConnection() as java.net.HttpURLConnection
-                    conn.connectTimeout = 1500
-                    conn.readTimeout = 1500
-                    conn.requestMethod = "GET"
+            try {
+                val url = java.net.URL("https://pulsotronic-attendance.vercel.app/api/employees")
+                val conn = url.openConnection() as java.net.HttpURLConnection
+                conn.connectTimeout = 2000
+                conn.readTimeout = 2000
+                conn.requestMethod = "GET"
 
-                    if (conn.responseCode == 200) {
-                        val jsonStr = conn.inputStream.bufferedReader().use { it.readText() }
-                        val jsonArray = org.json.JSONArray(jsonStr)
-                        val keyId = empId.trim().uppercase(Locale.getDefault())
+                if (conn.responseCode == 200) {
+                    val jsonStr = conn.inputStream.bufferedReader().use { it.readText() }
+                    val jsonArray = org.json.JSONArray(jsonStr)
+                    val keyId = empId.trim().uppercase(Locale.getDefault())
 
-                        for (i in 0 until jsonArray.length()) {
-                            val obj = jsonArray.getJSONObject(i)
-                            val id = obj.optString("empId", "").uppercase(Locale.getDefault())
-                            if (id == keyId) {
-                                val user = EmployeeUser(
-                                    employeeId = id,
-                                    name = obj.optString("name", "Employee $id"),
-                                    department = obj.optString("dept", "Technical Services"),
-                                    designation = obj.optString("designation", "Field Service Engineer"),
-                                    email = obj.optString("email", "${id.lowercase()}@pulsotronic.in"),
-                                    role = obj.optString("role", if (id in listOf("PULSO120", "PULSO104", "PULSO106", "PULSO119", "PULSO004")) "Manager" else "Employee"),
-                                    registeredDeviceId = keystoreManager.getOrCreateHardwareDeviceId()
-                                )
-                                val defaultPass = if (id.startsWith("PULSO00")) id.lowercase(Locale.getDefault()) else "password123"
-                                val pass = obj.optString("password", defaultPass)
-                                saveOrUpdateEmployeeProfile(user, pass)
-                                return@withContext
-                            }
+                    for (i in 0 until jsonArray.length()) {
+                        val obj = jsonArray.getJSONObject(i)
+                        val id = obj.optString("empId", "").uppercase(Locale.getDefault())
+                        if (id == keyId) {
+                            val user = EmployeeUser(
+                                employeeId = id,
+                                name = obj.optString("name", "Employee $id"),
+                                department = obj.optString("dept", "Technical Services"),
+                                designation = obj.optString("designation", "Field Service Engineer"),
+                                email = obj.optString("email", "${id.lowercase()}@pulsotronic.in"),
+                                role = obj.optString("role", if (id in listOf("PULSO120", "PULSO104", "PULSO106", "PULSO119", "PULSO004")) "Manager" else "Employee"),
+                                registeredDeviceId = keystoreManager.getOrCreateHardwareDeviceId()
+                            )
+                            val defaultPass = if (id.startsWith("PULSO00")) id.lowercase(Locale.getDefault()) else "password123"
+                            val pass = obj.optString("password", defaultPass)
+                            saveOrUpdateEmployeeProfile(user, pass)
+                            return@withContext
                         }
                     }
-                } catch (e: Exception) {
-                    // Try next port
                 }
+            } catch (_: Exception) {
+                // offline fallback
             }
         }
     }
@@ -275,7 +272,7 @@ class AttendanceRepository(private val context: Context) {
         // Post to web admin portal server (Host 3000)
         withContext(Dispatchers.IO) {
             try {
-                val url = java.net.URL("http://10.0.2.2:3000/api/v1/attendance/punch-in")
+                val url = java.net.URL("https://pulsotronic-attendance.vercel.app/api/v1/attendance/punch-in")
                 val conn = url.openConnection() as java.net.HttpURLConnection
                 conn.requestMethod = "POST"
                 conn.setRequestProperty("Content-Type", "application/json")
@@ -383,7 +380,7 @@ class AttendanceRepository(private val context: Context) {
         // Post to web admin portal server (Host 3000)
         withContext(Dispatchers.IO) {
             try {
-                val url = java.net.URL("http://10.0.2.2:3000/api/v1/attendance/leave/apply")
+                val url = java.net.URL("https://pulsotronic-attendance.vercel.app/api/leave")
                 val conn = url.openConnection() as java.net.HttpURLConnection
                 conn.requestMethod = "POST"
                 conn.setRequestProperty("Content-Type", "application/json")

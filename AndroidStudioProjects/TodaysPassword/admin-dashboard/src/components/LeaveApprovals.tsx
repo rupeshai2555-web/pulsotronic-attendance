@@ -17,41 +17,16 @@ const LeaveApprovals: React.FC = () => {
 
   const fetchLeaveRequests = async () => {
     try {
-      const res = await fetch('/api/v1/attendance/leave/requests');
+      const res = await fetch('/api/leave');
       if (res.ok) {
         const data = await res.json();
-        const mapped: LeaveReq[] = data.map((l: any) => ({
-          id: l.id || l.Id,
-          empId: l.employeeId || l.EmployeeId,
-          name: l.employeeName || l.EmployeeName,
-          type: l.leaveType || l.LeaveType,
-          dates: `${l.startDate || l.StartDate} to ${l.endDate || l.EndDate}`,
-          days: l.totalDays || l.TotalDays || 1,
-          reason: l.reason || l.Reason,
-          status: l.status || l.Status || 'Pending'
-        }));
-        setRequests(mapped);
+        setRequests(data);
         setBanner('Synced latest leave requests successfully!');
         setTimeout(() => setBanner(null), 4000);
         return;
       }
-    } catch (e) {
-      // fallback
-    }
-
-    const saved = localStorage.getItem('pulsotronic_leave_requests');
-    if (saved) {
-      try {
-        setRequests(JSON.parse(saved));
-        return;
-      } catch (e) {}
-    }
-
-    const initial: LeaveReq[] = [
-      { id: 'LR-49102', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Earned Leave', dates: '07/12/2026 to 09/12/2026', days: 2, reason: 'family function', status: 'Pending' }
-    ];
-    setRequests(initial);
-    localStorage.setItem('pulsotronic_leave_requests', JSON.stringify(initial));
+    } catch (e) {}
+    setRequests([]);
   };
 
   useEffect(() => {
@@ -68,7 +43,7 @@ const LeaveApprovals: React.FC = () => {
     saveRequests(updated);
 
     try {
-      await fetch('/api/v1/attendance/leave/apply', {
+      await fetch('/api/leave', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, status: newStatus })
