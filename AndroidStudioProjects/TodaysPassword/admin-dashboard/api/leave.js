@@ -1,6 +1,6 @@
 import fs from 'fs';
 
-const TMP_FILE = '/tmp/pulsotronic_leaves_v5.json';
+const TMP_FILE = '/tmp/pulsotronic_leaves_v6.json';
 
 function getLeaves() {
   try {
@@ -11,13 +11,12 @@ function getLeaves() {
     }
   } catch (e) {}
 
-  const defaults = [
-    { id: 'LR-9921', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Sick Leave', dates: '23/01/2027 to 27/01/2027', days: 1, reason: 'dsssdfsfsgsfgefgpjpepfgjbmpekgbmke', status: 'Pending' },
-    { id: 'LR-1002', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Casual Leave', dates: '17/12/2026 to 18/12/2026', days: 1, reason: 'picnic', status: 'Pending' },
-    { id: 'LR-1003', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Duty / Field Work', dates: '02/12/2026 to 04/12/2026', days: 2, reason: 'kdjfnsdf', status: 'Pending' }
+  return [
+    { id: 'LR-57425', employeeId: 'PULSO004', employeeName: 'Rupesh Naik', leaveType: 'Casual Leave', startDate: '18/12/2026', endDate: '22/12/2026', totalDays: 1, reason: 'gvuhibjiponoik', status: 'Approved' },
+    { id: 'LR-9921', employeeId: 'PULSO004', employeeName: 'Rupesh Naik', leaveType: 'Sick Leave', startDate: '23/01/2027', endDate: '27/01/2027', totalDays: 1, reason: 'dsssdfsfsgsfgefgpjpepfgjbmpekgbmke', status: 'Approved' },
+    { id: 'LR-1002', employeeId: 'PULSO004', employeeName: 'Rupesh Naik', leaveType: 'Casual Leave', startDate: '17/12/2026', endDate: '18/12/2026', totalDays: 1, reason: 'picnic', status: 'Approved' },
+    { id: 'LR-1003', employeeId: 'PULSO004', employeeName: 'Rupesh Naik', type: 'Duty / Field Work', startDate: '02/12/2026', endDate: '04/12/2026', totalDays: 2, reason: 'kdjfnsdf', status: 'Approved' }
   ];
-  saveLeaves(defaults);
-  return defaults;
 }
 
 function saveLeaves(leaves) {
@@ -68,11 +67,12 @@ export default async function handler(req, res) {
 
         leaveRequests.unshift({
           id: reqId,
-          empId: empId,
-          name: body.employeeName || 'Rupesh Naik',
-          type: leaveType,
-          dates: `${startDate} to ${endDate}`,
-          days: totalDays,
+          employeeId: empId,
+          employeeName: body.employeeName || 'Rupesh Naik',
+          leaveType: leaveType,
+          startDate: startDate,
+          endDate: endDate,
+          totalDays: totalDays,
           reason: reason,
           status: 'Pending'
         });
@@ -84,5 +84,24 @@ export default async function handler(req, res) {
     // ignore
   }
 
-  return res.status(200).json(leaveRequests);
+  // Return both camelCase and duplicate keys so both web and mobile apps parse successfully
+  const formatted = leaveRequests.map(r => ({
+    id: r.id,
+    employeeId: r.employeeId || r.empId,
+    employeeName: r.employeeName || r.name,
+    leaveType: r.leaveType || r.type,
+    startDate: r.startDate || (r.dates ? r.dates.split(' to ')[0] : ''),
+    endDate: r.endDate || (r.dates ? r.dates.split(' to ')[1] : ''),
+    totalDays: r.totalDays || r.days || 1,
+    reason: r.reason,
+    status: r.status,
+    // extra aliases for safety
+    empId: r.employeeId || r.empId,
+    name: r.employeeName || r.name,
+    type: r.leaveType || r.type,
+    dates: `${r.startDate || ''} to ${r.endDate || ''}`,
+    days: r.totalDays || r.days || 1
+  }));
+
+  return res.status(200).json(formatted);
 }
