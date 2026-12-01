@@ -1,6 +1,6 @@
 import fs from 'fs';
 
-const TMP_FILE = '/tmp/pulsotronic_leaves_v4.json';
+const TMP_FILE = '/tmp/pulsotronic_leaves_v5.json';
 
 function getLeaves() {
   try {
@@ -11,11 +11,13 @@ function getLeaves() {
     }
   } catch (e) {}
 
-  return [
+  const defaults = [
     { id: 'LR-9921', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Sick Leave', dates: '23/01/2027 to 27/01/2027', days: 1, reason: 'dsssdfsfsgsfgefgpjpepfgjbmpekgbmke', status: 'Pending' },
     { id: 'LR-1002', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Casual Leave', dates: '17/12/2026 to 18/12/2026', days: 1, reason: 'picnic', status: 'Pending' },
     { id: 'LR-1003', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Duty / Field Work', dates: '02/12/2026 to 04/12/2026', days: 2, reason: 'kdjfnsdf', status: 'Pending' }
   ];
+  saveLeaves(defaults);
+  return defaults;
 }
 
 function saveLeaves(leaves) {
