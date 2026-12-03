@@ -6,6 +6,7 @@ interface AttendanceRecord {
   dept: string;
   punchIn: string;
   punchOut: string;
+  hours: string;
   status: string;
 }
 
@@ -15,26 +16,40 @@ const ReportsModule: React.FC = () => {
   const currentDateFormatted = new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
   useEffect(() => {
-    const saved = localStorage.getItem('pulsotronic_admin_attendance');
-    if (saved) {
+    const fetchReportsData = async () => {
       try {
-        setRecords(JSON.parse(saved));
-        return;
+        const res = await fetch('/api/attendance');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            setRecords(data);
+            return;
+          }
+        }
       } catch (e) {}
-    }
 
-    const initialRecords: AttendanceRecord[] = [
-      { empId: 'PULSO001', name: 'Swapnil Kamthe', dept: 'Management', punchIn: '--:--:--', punchOut: '--:--:--', status: 'Absent' },
-      { empId: 'PULSO002', name: 'Mangesh Olokar', dept: 'Production & Service', punchIn: '--:--:--', punchOut: '--:--:--', status: 'Absent' },
-      { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', status: 'Absent' },
-      { empId: 'PULSO004', name: 'Rupesh Naik', dept: 'Technical Services & Management', punchIn: '--:--:--', punchOut: '--:--:--', status: 'Absent' },
-      { empId: 'PULSO005', name: 'Siddhhesh Jadhav', dept: 'Design Department', punchIn: '--:--:--', punchOut: '--:--:--', status: 'Absent' },
-      { empId: 'PULSO006', name: 'Amol Suravade', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', status: 'Absent' },
-      { empId: 'PULSO007', name: 'Akshay', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', status: 'Absent' },
-      { empId: 'PULSO008', name: 'Sumit', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', status: 'Absent' },
-      { empId: 'PULSO009', name: 'Monal Patil', dept: 'Sales & Service', punchIn: '--:--:--', punchOut: '--:--:--', status: 'Absent' }
-    ];
-    setRecords(initialRecords);
+      const saved = localStorage.getItem('pulsotronic_admin_attendance');
+      if (saved) {
+        try {
+          setRecords(JSON.parse(saved));
+          return;
+        } catch (e) {}
+      }
+
+      const defaultEmps = [
+        { empId: 'PULSO001', name: 'Swapnil Kamthe', dept: 'Management', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+        { empId: 'PULSO002', name: 'Mangesh Olokar', dept: 'Production & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+        { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+        { empId: 'PULSO004', name: 'Rupesh Naik', dept: 'Technical Services & Management', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+        { empId: 'PULSO005', name: 'Siddhhesh Jadhav', dept: 'Design Department', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+        { empId: 'PULSO006', name: 'Amol Suravade', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+        { empId: 'PULSO007', name: 'Akshay', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+        { empId: 'PULSO008', name: 'Sumit', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+        { empId: 'PULSO009', name: 'Monal Patil', dept: 'Sales & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' }
+      ];
+      setRecords(defaultEmps);
+    };
+    fetchReportsData();
   }, []);
 
   const reportsList = [
@@ -66,7 +81,7 @@ const ReportsModule: React.FC = () => {
             <p>Report Date: <b>${currentDateFormatted}</b> | Generated on: ${new Date().toLocaleString()}</p>
             <table>
               <thead>
-                <tr><th>Emp ID</th><th>Employee Name</th><th>Department</th><th>Punch In</th><th>Punch Out</th><th>Status</th></tr>
+                <tr><th>Emp ID</th><th>Employee Name</th><th>Department</th><th>Punch In</th><th>Punch Out</th><th>Working Duration</th><th>Status</th></tr>
               </thead>
               <tbody>
                 ${records.map(e => `
@@ -76,6 +91,7 @@ const ReportsModule: React.FC = () => {
                     <td>${e.dept}</td>
                     <td>${e.punchIn}</td>
                     <td>${e.punchOut}</td>
+                    <td>${e.hours || '00 hrs 00 mins'}</td>
                     <td><b>${e.status}</b></td>
                   </tr>
                 `).join('')}
@@ -97,8 +113,8 @@ const ReportsModule: React.FC = () => {
   };
 
   const handleExportCsv = (reportName: string) => {
-    let csvHeader = `ReportDate:${currentDateFormatted}\nEmployeeId,Name,Department,PunchIn,PunchOut,Status\n`;
-    let csvRows = records.map(e => `${e.empId},"${e.name}","${e.dept}",${e.punchIn},${e.punchOut},${e.status}`).join("\n");
+    let csvHeader = `ReportDate:${currentDateFormatted}\nEmployeeId,Name,Department,PunchIn,PunchOut,WorkingDuration,Status\n`;
+    let csvRows = records.map(e => `${e.empId},"${e.name}","${e.dept}",${e.punchIn},${e.punchOut},${e.hours || '00 hrs 00 mins'},${e.status}`).join("\n");
     const csvContent = "data:text/csv;charset=utf-8," + csvHeader + csvRows;
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
