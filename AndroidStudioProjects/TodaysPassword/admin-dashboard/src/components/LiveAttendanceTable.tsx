@@ -33,7 +33,7 @@ const LiveAttendanceTable: React.FC = () => {
     };
 
     try {
-      const res = await fetch('/api/v1/attendance/records');
+      const res = await fetch('/api/attendance');
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) {

@@ -272,7 +272,7 @@ class AttendanceRepository(private val context: Context) {
         // Post to web admin portal server (Host 3000)
         withContext(Dispatchers.IO) {
             try {
-                val url = java.net.URL("https://pulsotronic-attendance.vercel.app/api/v1/attendance/punch-in")
+                val url = java.net.URL("https://pulsotronic-attendance.vercel.app/api/attendance")
                 val conn = url.openConnection() as java.net.HttpURLConnection
                 conn.requestMethod = "POST"
                 conn.setRequestProperty("Content-Type", "application/json")
