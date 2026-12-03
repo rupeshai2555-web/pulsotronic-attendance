@@ -1,8 +1,8 @@
 import fs from 'fs';
 
-const TMP_FILE = '/tmp/pulsotronic_attendance_v4.json';
+const TMP_FILE = '/tmp/pulsotronic_attendance_v6.json';
 
-function getPunches() {
+function getEvents() {
   try {
     if (fs.existsSync(TMP_FILE)) {
       const data = fs.readFileSync(TMP_FILE, 'utf8');
@@ -13,11 +13,23 @@ function getPunches() {
   return [];
 }
 
-function savePunches(punches) {
+function saveEvents(events) {
   try {
-    fs.writeFileSync(TMP_FILE, JSON.stringify(punches, null, 2));
+    fs.writeFileSync(TMP_FILE, JSON.stringify(events, null, 2));
   } catch (e) {}
 }
+
+const defaultEmployees = [
+  { empId: 'PULSO001', name: 'Swapnil Kamthe', dept: 'Management' },
+  { empId: 'PULSO002', name: 'Mangesh Olokar', dept: 'Production & Service' },
+  { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Technical Services' },
+  { empId: 'PULSO004', name: 'Rupesh Naik', dept: 'Technical Services & Management' },
+  { empId: 'PULSO005', name: 'Siddhhesh Jadhav', dept: 'Design Department' },
+  { empId: 'PULSO006', name: 'Amol Suravade', dept: 'Technical Services' },
+  { empId: 'PULSO007', name: 'Akshay', dept: 'Technical Services' },
+  { empId: 'PULSO008', name: 'Sumit', dept: 'Technical Services' },
+  { empId: 'PULSO009', name: 'Monal Patil', dept: 'Sales & Service' }
+];
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -28,7 +40,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  let punches = getPunches();
+  let events = getEvents();
 
   try {
     if (req.method === 'POST') {
@@ -46,45 +58,77 @@ export default async function handler(req, res) {
       const empId = body.employeeId || body.EmployeeId || 'PULSO003';
       const eventType = body.eventType || body.EventType || 'PUNCH_IN';
       const timestamp = body.deviceTimestamp || body.DeviceTimestamp || new Date().toISOString();
-      const timeStr = String(timestamp).slice(11, 19);
 
-      const names = {
-        'PULSO001': 'Swapnil Kamthe',
-        'PULSO002': 'Mangesh Olokar',
-        'PULSO003': 'Magesh Karunakaran',
-        'PULSO004': 'Rupesh Naik',
-        'PULSO005': 'Siddhhesh Jadhav',
-        'PULSO006': 'Amol Suravade',
-        'PULSO007': 'Akshay',
-        'PULSO008': 'Sumit',
-        'PULSO009': 'Monal Patil'
-      };
-
-      let existing = punches.find(p => p.empId === empId);
-      if (existing) {
-        if (eventType === 'PUNCH_OUT') {
-          existing.punchOut = timeStr;
-        } else {
-          existing.punchIn = timeStr;
-        }
-        existing.status = 'Present';
-      } else {
-        punches.unshift({
-          empId: empId,
-          name: names[empId] || body.employeeName || empId,
-          dept: 'Technical Services',
-          punchIn: eventType === 'PUNCH_IN' ? timeStr : '09:00:00 AM',
-          punchOut: eventType === 'PUNCH_OUT' ? timeStr : '--:--:--',
-          hours: '01 hrs 00 mins',
-          status: 'Present'
-        });
-      }
-      savePunches(punches);
-      return res.status(200).json({ isSuccess: true, punches });
+      events.unshift({
+        empId,
+        eventType,
+        timestamp
+      });
+      saveEvents(events);
+      return res.status(200).json({ isSuccess: true, events });
     }
   } catch (e) {
     // ignore
   }
 
-  return res.status(200).json(punches);
+  const todayStr = new Date().toDateString();
+  const records = defaultEmployees.map(emp => {
+    const empEvents = events
+      .filter(e => e.empId === emp.empId && new Date(e.timestamp).toDateString() === todayStr)
+      .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+
+    if (empEvents.length === 0) {
+      return {
+        empId: emp.empId,
+        name: emp.name,
+        dept: emp.dept,
+        punchIn: '--:--:--',
+        punchOut: '--:--:--',
+        hours: '00 hrs 00 mins',
+        status: 'Absent'
+      };
+    }
+
+    let totalMs = 0;
+    let firstIn = '--:--:--';
+    let lastOut = '--:--:--';
+    let activeIn: number | null = null;
+
+    empEvents.forEach(ev => {
+      const timeMs = new Date(ev.timestamp).getTime();
+      const timeStr = new Date(ev.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      if (ev.eventType === 'PUNCH_IN') {
+        if (firstIn === '--:--:--') firstIn = timeStr;
+        activeIn = timeMs;
+      } else if (ev.eventType === 'PUNCH_OUT') {
+        lastOut = timeStr;
+        if (activeIn !== null) {
+          totalMs += Math.max(0, timeMs - activeIn);
+          activeIn = null;
+        }
+      }
+    });
+
+    if (activeIn !== null) {
+      totalMs += Math.max(0, Date.now() - activeIn);
+      lastOut = 'Working / Active';
+    }
+
+    const hrs = Math.floor(totalMs / (1000 * 60 * 60));
+    const mins = Math.floor((totalMs / (1000 * 60)) % 60);
+    const hoursStr = `${hrs.toString().padStart(2, '0')} hrs ${mins.toString().padStart(2, '0')} mins`;
+
+    return {
+      empId: emp.empId,
+      name: emp.name,
+      dept: emp.dept,
+      punchIn: firstIn,
+      punchOut: lastOut,
+      hours: hoursStr,
+      status: 'Present'
+    };
+  });
+
+  return res.status(200).json(records);
 }
