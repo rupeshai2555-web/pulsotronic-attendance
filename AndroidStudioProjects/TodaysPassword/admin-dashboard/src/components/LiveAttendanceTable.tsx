@@ -28,9 +28,7 @@ const LiveAttendanceTable: React.FC = () => {
   const currentDateFormatted = new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
   const fetchAttendance = async () => {
-    let recordsMap: { [key: string]: any } = {
-      'PULSO009': { punchIn: '08:23:00 PM', punchOut: '--:--:--', hours: '01 hrs 15 mins', status: 'Present' }
-    };
+    let recordsMap: { [key: string]: any } = {};
 
     try {
       const res = await fetch('/api/attendance');
@@ -40,10 +38,29 @@ const LiveAttendanceTable: React.FC = () => {
           data.forEach(p => {
             const id = p.empId || p.EmployeeId;
             if (id) {
+              let hoursStr = p.hours || '00 hrs 00 mins';
+              const pIn = p.punchIn || p.PunchIn || '--:--:--';
+              const pOut = p.punchOut || p.PunchOut || '--:--:--';
+
+              if (pIn !== '--:--:--' && pOut !== '--:--:--') {
+                const parseToSec = (tStr: string) => {
+                  const parts = tStr.split(':').map(Number);
+                  return (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);
+                };
+                const inSec = parseToSec(pIn);
+                const outSec = parseToSec(pOut);
+                let diff = outSec - inSec;
+                if (diff < 0) diff += 86400;
+                const h = Math.floor(diff / 3600);
+                const m = Math.floor((diff % 3600) / 60);
+                const s = diff % 60;
+                hoursStr = `${h.toString().padStart(2, '0')} hrs ${m.toString().padStart(2, '0')} mins (${s}s)`;
+              }
+
               recordsMap[id] = {
-                punchIn: p.punchIn || '08:23:00 PM',
-                punchOut: p.punchOut || '--:--:--',
-                hours: p.hours || '01 hrs 15 mins',
+                punchIn: pIn,
+                punchOut: pOut,
+                hours: hoursStr,
                 status: p.status || 'Present'
               };
             }
