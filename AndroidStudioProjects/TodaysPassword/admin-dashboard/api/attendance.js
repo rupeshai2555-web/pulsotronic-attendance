@@ -1,6 +1,6 @@
 import fs from 'fs';
 
-const TMP_FILE = '/tmp/pulsotronic_attendance_v3.json';
+const TMP_FILE = '/tmp/pulsotronic_attendance_v4.json';
 
 function getPunches() {
   try {
@@ -10,10 +10,7 @@ function getPunches() {
       if (Array.isArray(parsed)) return parsed;
     }
   } catch (e) {}
-
-  return [
-    { empId: 'PULSO009', name: 'Monal Patil', dept: 'Sales & Service', punchIn: '08:23:00 PM', punchOut: '--:--:--', hours: '01 hrs 15 mins', status: 'Present' }
-  ];
+  return [];
 }
 
 function savePunches(punches) {
