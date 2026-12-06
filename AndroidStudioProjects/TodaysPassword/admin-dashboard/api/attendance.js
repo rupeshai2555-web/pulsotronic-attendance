@@ -71,10 +71,10 @@ export default async function handler(req, res) {
     // ignore
   }
 
-  const todayStr = new Date().toDateString();
+  // Calculate latest active attendance for all employees
   const records = defaultEmployees.map(emp => {
     const empEvents = events
-      .filter(e => e.empId === emp.empId && new Date(e.timestamp).toDateString() === todayStr)
+      .filter(e => e.empId === emp.empId)
       .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
 
     if (empEvents.length === 0) {
@@ -92,7 +92,7 @@ export default async function handler(req, res) {
     let totalMs = 0;
     let firstIn = '--:--:--';
     let lastOut = '--:--:--';
-    let activeIn: number | null = null;
+    let activeIn = null;
 
     empEvents.forEach(ev => {
       const timeMs = new Date(ev.timestamp).getTime();
@@ -117,7 +117,8 @@ export default async function handler(req, res) {
 
     const hrs = Math.floor(totalMs / (1000 * 60 * 60));
     const mins = Math.floor((totalMs / (1000 * 60)) % 60);
-    const hoursStr = `${hrs.toString().padStart(2, '0')} hrs ${mins.toString().padStart(2, '0')} mins`;
+    const secs = Math.floor((totalMs / 1000) % 60);
+    const hoursStr = `${hrs.toString().padStart(2, '0')} hrs ${mins.toString().padStart(2, '0')} mins (${secs}s)`;
 
     return {
       empId: emp.empId,
