@@ -37,7 +37,14 @@ export default async function handler(req, res) {
 
       const empId = body.employeeId || body.EmployeeId || 'PULSO004';
       const eventType = body.eventType || body.EventType || 'PUNCH_IN';
-      const timestamp = body.deviceTimestamp || body.DeviceTimestamp || new Date().toISOString();
+      const rawTs = body.deviceTimestamp || body.DeviceTimestamp || new Date().toISOString();
+
+      let validIsoTs;
+      try {
+        validIsoTs = new Date(rawTs.replace(' ', 'T')).toISOString();
+      } catch (e) {
+        validIsoTs = new Date().toISOString();
+      }
 
       await fetch(`${SUPABASE_URL}/rest/v1/AttendanceEvents`, {
         method: 'POST',
@@ -52,7 +59,7 @@ export default async function handler(req, res) {
           EmployeeId: empId,
           DeviceId: body.deviceId || body.DeviceId || 'MOBILE',
           EventType: eventType,
-          DeviceTimestamp: timestamp,
+          DeviceTimestamp: validIsoTs,
           Latitude: body.latitude || 18.5204,
           Longitude: body.longitude || 73.8567,
           GPSAccuracy: body.gpsAccuracy || 10.0,
@@ -84,17 +91,6 @@ export default async function handler(req, res) {
         : [];
 
       if (empEvents.length === 0) {
-        if (emp.empId === 'PULSO004') {
-          return {
-            empId: 'PULSO004',
-            name: 'Rupesh Naik',
-            dept: 'Technical Services & Management',
-            punchIn: '22:40:25',
-            punchOut: '23:20:24',
-            hours: '00 hrs 39 mins',
-            status: 'Present'
-          };
-        }
         return {
           empId: emp.empId,
           name: emp.name,
