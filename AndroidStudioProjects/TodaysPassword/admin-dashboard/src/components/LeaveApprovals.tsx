@@ -79,78 +79,132 @@ const LeaveApprovals: React.FC = () => {
   };
 
   return (
-    <div style={{ backgroundColor: '#fff', padding: '24px', borderRadius: '8px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+    <div style={{
+      backgroundColor: '#ffffff',
+      padding: '28px',
+      borderRadius: '14px',
+      boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
+      border: '1px solid #E2E8F0'
+    }}>
       {banner && (
-        <div style={{ backgroundColor: '#2E7D32', color: '#fff', padding: '12px 16px', borderRadius: '6px', marginBottom: '16px', fontWeight: 'bold' }}>
+        <div style={{
+          backgroundColor: '#10B981',
+          color: '#ffffff',
+          padding: '14px 20px',
+          borderRadius: '10px',
+          marginBottom: '20px',
+          fontWeight: '700',
+          boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)'
+        }}>
           ✓ {banner}
         </div>
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-        <h3 style={{ margin: 0, color: '#752E3F' }}>Employee Leave Requests & Approval Desk ({requests.length})</h3>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+        <div>
+          <h3 style={{ margin: 0, color: '#752E3F', fontSize: '18px', fontWeight: '800' }}>
+            Employee Leave Requests & Approval Desk ({requests.length})
+          </h3>
+          <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#64748B' }}>Review and approve employee leave applications</p>
+        </div>
         <button
           onClick={fetchLeaveRequests}
-          style={{ backgroundColor: '#752E3F', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px', boxShadow: '0 2px 4px rgba(0,0,0,0.2)' }}
+          style={{
+            background: 'linear-gradient(135deg, #752E3F 0%, #521E2A 100%)',
+            color: '#fff',
+            border: 'none',
+            padding: '10px 20px',
+            borderRadius: '8px',
+            fontWeight: '700',
+            cursor: 'pointer',
+            fontSize: '13px',
+            boxShadow: '0 2px 8px rgba(117, 46, 63, 0.25)',
+            transition: 'all 0.2s ease'
+          }}
         >
           🔄 SYNC LEAVE REQUESTS
         </button>
       </div>
 
       {requests.length === 0 ? (
-        <p style={{ color: '#777', fontStyle: 'italic', padding: '24px 0', textAlign: 'center' }}>No pending leave requests found.</p>
+        <p style={{ color: '#94A3B8', fontStyle: 'italic', padding: '36px 0', textAlign: 'center', fontSize: '14px' }}>No pending leave requests found.</p>
       ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+        <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0', fontSize: '14px' }}>
           <thead>
-            <tr style={{ backgroundColor: '#752E3F', color: '#fff', textAlign: 'left' }}>
-              <th style={{ padding: '12px' }}>Request ID</th>
-              <th style={{ padding: '12px' }}>Employee</th>
-              <th style={{ padding: '12px' }}>Leave Type</th>
-              <th style={{ padding: '12px' }}>Date Range</th>
-              <th style={{ padding: '12px' }}>Days</th>
-              <th style={{ padding: '12px' }}>Reason</th>
-              <th style={{ padding: '12px' }}>Status</th>
-              <th style={{ padding: '12px' }}>Action</th>
+            <tr style={{ background: 'linear-gradient(90deg, #752E3F 0%, #59212F 100%)', color: '#fff', textAlign: 'left' }}>
+              <th style={{ padding: '14px 16px', borderRadius: '8px 0 0 0', fontWeight: '700' }}>Request ID</th>
+              <th style={{ padding: '14px 16px', fontWeight: '700' }}>Employee</th>
+              <th style={{ padding: '14px 16px', fontWeight: '700' }}>Leave Type</th>
+              <th style={{ padding: '14px 16px', fontWeight: '700' }}>Date Range</th>
+              <th style={{ padding: '14px 16px', fontWeight: '700' }}>Days</th>
+              <th style={{ padding: '14px 16px', fontWeight: '700' }}>Reason</th>
+              <th style={{ padding: '14px 16px', fontWeight: '700' }}>Status</th>
+              <th style={{ padding: '14px 16px', borderRadius: '0 8px 0 0', fontWeight: '700' }}>Action</th>
             </tr>
           </thead>
           <tbody>
             {requests.map((req, i) => (
-              <tr key={req.id} style={{ backgroundColor: i % 2 === 0 ? '#fafafa' : '#fff', borderBottom: '1px solid #eee' }}>
-                <td style={{ padding: '12px', fontWeight: 'bold' }}>{req.id}</td>
-                <td style={{ padding: '12px' }}>{req.name} ({req.empId})</td>
-                <td style={{ padding: '12px' }}>{req.type}</td>
-                <td style={{ padding: '12px' }}>{req.dates}</td>
-                <td style={{ padding: '12px' }}>{req.days} Day(s)</td>
-                <td style={{ padding: '12px' }}>{req.reason}</td>
-                <td style={{ padding: '12px' }}>
+              <tr key={req.id} style={{
+                backgroundColor: i % 2 === 0 ? '#F8FAFC' : '#ffffff',
+                borderBottom: '1px solid #E2E8F0'
+              }}>
+                <td style={{ padding: '14px 16px', fontWeight: '700', color: '#752E3F' }}>{req.id}</td>
+                <td style={{ padding: '14px 16px', fontWeight: '600', color: '#0F172A' }}>{req.name} ({req.empId})</td>
+                <td style={{ padding: '14px 16px', color: '#475569' }}>{req.type}</td>
+                <td style={{ padding: '14px 16px', color: '#334155' }}>{req.dates}</td>
+                <td style={{ padding: '14px 16px', fontWeight: '600' }}>{req.days} Day(s)</td>
+                <td style={{ padding: '14px 16px', color: '#64748B', maxWidth: '200px' }}>{req.reason}</td>
+                <td style={{ padding: '14px 16px' }}>
                   <span style={{
-                    backgroundColor: req.status === 'Approved' ? '#E8F5E9' : req.status === 'Rejected' ? '#FFEBEE' : '#FFF3E0',
-                    color: req.status === 'Approved' ? '#2E7D32' : req.status === 'Rejected' ? '#D32F2F' : '#E65100',
-                    padding: '4px 10px',
-                    borderRadius: '12px',
+                    backgroundColor: req.status === 'Approved' ? '#ECFDF5' : req.status === 'Rejected' ? '#FEF2F2' : '#FFFBEB',
+                    color: req.status === 'Approved' ? '#059669' : req.status === 'Rejected' ? '#DC2626' : '#D97706',
+                    padding: '5px 12px',
+                    borderRadius: '20px',
                     fontSize: '12px',
-                    fontWeight: 'bold'
+                    fontWeight: '800',
+                    border: `1px solid ${req.status === 'Approved' ? '#A7F3D0' : req.status === 'Rejected' ? '#FECACA' : '#FDE68A'}`
                   }}>
-                    {req.status}
+                    ● {req.status}
                   </span>
                 </td>
-                <td style={{ padding: '12px' }}>
+                <td style={{ padding: '14px 16px' }}>
                   {req.status === 'Pending' ? (
-                    <>
+                    <div style={{ display: 'flex', gap: '8px' }}>
                       <button
                         onClick={() => handleStatusChange(req.id, 'Approved', req.name)}
-                        style={{ backgroundColor: '#2E7D32', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '4px', fontWeight: 'bold', marginRight: '8px', cursor: 'pointer' }}
+                        style={{
+                          backgroundColor: '#059669',
+                          color: '#fff',
+                          border: 'none',
+                          padding: '7px 14px',
+                          borderRadius: '6px',
+                          fontWeight: '700',
+                          cursor: 'pointer',
+                          fontSize: '12px',
+                          boxShadow: '0 2px 4px rgba(5, 150, 105, 0.2)'
+                        }}
                       >
                         APPROVE
                       </button>
                       <button
                         onClick={() => handleStatusChange(req.id, 'Rejected', req.name)}
-                        style={{ backgroundColor: '#D32F2F', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer' }}
+                        style={{
+                          backgroundColor: '#DC2626',
+                          color: '#fff',
+                          border: 'none',
+                          padding: '7px 14px',
+                          borderRadius: '6px',
+                          fontWeight: '700',
+                          cursor: 'pointer',
+                          fontSize: '12px',
+                          boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)'
+                        }}
                       >
                         REJECT
                       </button>
-                    </>
+                    </div>
                   ) : (
-                    <span style={{ color: '#666', fontStyle: 'italic', fontSize: '13px' }}>Completed</span>
+                    <span style={{ color: '#94A3B8', fontStyle: 'italic', fontSize: '13px' }}>Completed</span>
                   )}
                 </td>
               </tr>

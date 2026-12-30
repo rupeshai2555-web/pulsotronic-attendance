@@ -9,50 +9,100 @@ const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'live' | 'employees' | 'geofence' | 'leaves' | 'reports'>('live');
 
   return (
-    <div style={{ fontFamily: 'Segoe UI, sans-serif', backgroundColor: '#f4f6f9', minHeight: '100vh' }}>
+    <div style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", backgroundColor: '#f4f6f9', minHeight: '100vh', color: '#1E293B' }}>
       {/* Top Header */}
-      <header style={{ backgroundColor: '#752E3F', color: '#fff', padding: '16px 32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 'bold' }}>Pulsotronic Attendance Admin Dashboard</h1>
-          <p style={{ margin: 0, fontSize: '12px', opacity: 0.8 }}>Pulsotronic India Technology LLP - Live Monitor (8 Employees)</p>
+      <header style={{
+        background: 'linear-gradient(135deg, #752E3F 0%, #521E2A 100%)',
+        color: '#fff',
+        padding: '18px 36px',
+        display: 'flex',
+        justify: 'space-between',
+        alignItems: 'center',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{
+            backgroundColor: 'rgba(255,255,255,0.15)',
+            width: '42px',
+            height: '42px',
+            borderRadius: '10px',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            fontSize: '22px',
+            fontWeight: 'bold'
+          }}>
+            ⚡
+          </div>
+          <div>
+            <h1 style={{ margin: 0, fontSize: '20px', fontWeight: '800', letterSpacing: '-0.3px' }}>Pulsotronic Enterprise Admin Portal</h1>
+            <p style={{ margin: '2px 0 0 0', fontSize: '12px', opacity: 0.85, fontWeight: '500' }}>Pulsotronic India Technology LLP • Pune HQ • Cloud Sync Active</p>
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <span style={{ backgroundColor: '#2E7D32', color: '#fff', padding: '6px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: 'bold' }}>
-            ● SignalR Live Connected
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <span style={{
+            backgroundColor: 'rgba(46, 125, 50, 0.25)',
+            border: '1px solid #4CAF50',
+            color: '#E8F5E9',
+            padding: '6px 14px',
+            borderRadius: '20px',
+            fontSize: '12px',
+            fontWeight: '700',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}>
+            <span style={{ width: '8px', height: '8px', backgroundColor: '#66BB6A', borderRadius: '50%', boxShadow: '0 0 8px #66BB6A' }}></span>
+            Cloud Real-Time Connected
           </span>
         </div>
       </header>
 
       {/* Navigation Bar */}
-      <nav style={{ backgroundColor: '#fff', borderBottom: '1px solid #e0e0e0', padding: '0 32px', display: 'flex', gap: '24px' }}>
+      <nav style={{
+        backgroundColor: '#ffffff',
+        borderBottom: '1px solid #E2E8F0',
+        padding: '0 36px',
+        display: 'flex',
+        gap: '8px',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
+      }}>
         {[
-          { id: 'live', label: '📊 Live Attendance' },
-          { id: 'employees', label: '👥 Employee Management (8)' },
-          { id: 'geofence', label: '📍 Office GPS & Geofence (150m)' },
-          { id: 'leaves', label: '📝 Leave Requests' },
-          { id: 'reports', label: '📑 Attendance Reports' }
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            style={{
-              padding: '16px 8px',
-              border: 'none',
-              backgroundColor: 'transparent',
-              fontSize: '14px',
-              fontWeight: activeTab === tab.id ? 'bold' : 'normal',
-              color: activeTab === tab.id ? '#752E3F' : '#555',
-              borderBottom: activeTab === tab.id ? '3px solid #752E3F' : 'none',
-              cursor: 'pointer'
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
+          { id: 'live', icon: '📊', label: 'Live Attendance' },
+          { id: 'employees', icon: '👥', label: 'Employee Master (9)' },
+          { id: 'geofence', icon: '📍', label: 'Office GPS & Geofence' },
+          { id: 'leaves', icon: '📝', label: 'Leave Requests' },
+          { id: 'reports', icon: '📑', label: 'Attendance Reports' }
+        ].map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              style={{
+                padding: '16px 20px',
+                border: 'none',
+                backgroundColor: 'transparent',
+                fontSize: '14px',
+                fontWeight: isActive ? '700' : '600',
+                color: isActive ? '#752E3F' : '#64748B',
+                borderBottom: isActive ? '3px solid #752E3F' : '3px solid transparent',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+            >
+              <span>{tab.icon}</span>
+              {tab.label}
+            </button>
+          );
+        })}
       </nav>
 
       {/* Content Body */}
-      <main style={{ padding: '32px' }}>
+      <main style={{ padding: '32px 36px', maxWidth: '1400px', margin: '0 auto' }}>
         {activeTab === 'live' && <LiveAttendanceTable />}
         {activeTab === 'employees' && <EmployeeManagement />}
         {activeTab === 'geofence' && <GeofenceConfig />}

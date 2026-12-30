@@ -48,7 +48,6 @@ const LiveAttendanceTable: React.FC = () => {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
-          // Merge non-absent records so active punches are never lost
           const currentMap = new Map(employees.map(e => [e.empId, e]));
           data.forEach(p => {
             if (p.punchIn && p.punchIn !== '--:--:--') {
@@ -78,85 +77,133 @@ const LiveAttendanceTable: React.FC = () => {
   const leaveCount = employees.filter(e => e.status === 'Leave').length;
 
   return (
-    <div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {banner && (
-        <div style={{ backgroundColor: '#2E7D32', color: '#fff', padding: '12px 16px', borderRadius: '6px', marginBottom: '16px', fontWeight: 'bold' }}>
+        <div style={{
+          backgroundColor: '#10B981',
+          color: '#ffffff',
+          padding: '14px 20px',
+          borderRadius: '10px',
+          fontWeight: '700',
+          boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px'
+        }}>
           ✓ {banner}
         </div>
       )}
 
-      {/* Date & Title Header */}
-      <div style={{ backgroundColor: '#752E3F', color: '#fff', padding: '16px 24px', borderRadius: '8px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      {/* Date & Action Banner */}
+      <div style={{
+        background: 'linear-gradient(135deg, #752E3F 0%, #4A1B27 100%)',
+        color: '#fff',
+        padding: '20px 28px',
+        borderRadius: '14px',
+        display: 'flex',
+        justify: 'space-between',
+        alignItems: 'center',
+        boxShadow: '0 4px 16px rgba(117, 46, 63, 0.25)'
+      }}>
         <div>
-          <h3 style={{ margin: 0, fontSize: '18px' }}>Live Attendance Monitor</h3>
-          <p style={{ margin: '4px 0 0 0', fontSize: '13px', opacity: 0.9 }}>Today: <b>{currentDateFormatted}</b></p>
+          <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '800' }}>Live Attendance Monitor</h3>
+          <p style={{ margin: '4px 0 0 0', fontSize: '13px', opacity: 0.9 }}>Active Monitoring Date: <b>{currentDateFormatted}</b></p>
         </div>
         <button
           onClick={fetchAttendance}
-          style={{ backgroundColor: '#fff', color: '#752E3F', border: 'none', padding: '10px 18px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px', boxShadow: '0 2px 4px rgba(0,0,0,0.2)' }}
+          style={{
+            backgroundColor: '#ffffff',
+            color: '#752E3F',
+            border: 'none',
+            padding: '10px 20px',
+            borderRadius: '8px',
+            fontWeight: '800',
+            cursor: 'pointer',
+            fontSize: '13px',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            transition: 'all 0.2s ease'
+          }}
         >
           🔄 SYNC & REFRESH
         </button>
       </div>
 
-      {/* Summary Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px', marginBottom: '24px' }}>
-        <div style={{ backgroundColor: '#fff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #752E3F' }}>
-          <span style={{ fontSize: '12px', color: '#666' }}>Total Employees</span>
-          <h2 style={{ margin: '4px 0 0 0', color: '#752E3F' }}>{totalCount}</h2>
-        </div>
-        <div style={{ backgroundColor: '#fff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #2E7D32' }}>
-          <span style={{ fontSize: '12px', color: '#666' }}>Present Today</span>
-          <h2 style={{ margin: '4px 0 0 0', color: '#2E7D32' }}>{presentCount}</h2>
-        </div>
-        <div style={{ backgroundColor: '#fff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #0288D1' }}>
-          <span style={{ fontSize: '12px', color: '#666' }}>Currently Punched In</span>
-          <h2 style={{ margin: '4px 0 0 0', color: '#0288D1' }}>{punchedInCount}</h2>
-        </div>
-        <div style={{ backgroundColor: '#fff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #E65100' }}>
-          <span style={{ fontSize: '12px', color: '#666' }}>On Leave</span>
-          <h2 style={{ margin: '4px 0 0 0', color: '#E65100' }}>{leaveCount}</h2>
-        </div>
-        <div style={{ backgroundColor: '#fff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #9C27B0' }}>
-          <span style={{ fontSize: '12px', color: '#666' }}>Pending Sync / Review</span>
-          <h2 style={{ margin: '4px 0 0 0', color: '#9C27B0' }}>0</h2>
-        </div>
+      {/* Metric Cards Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '20px' }}>
+        {[
+          { label: 'Total Employees', val: totalCount, color: '#752E3F', border: '#752E3F', bg: '#FDF4F6' },
+          { label: 'Present Today', val: presentCount, color: '#059669', border: '#10B981', bg: '#ECFDF5' },
+          { label: 'Currently Punched In', val: punchedInCount, color: '#0288D1', border: '#0288D1', bg: '#F0F9FF' },
+          { label: 'On Leave', val: leaveCount, color: '#D97706', border: '#F59E0B', bg: '#FFFBEB' },
+          { label: 'Pending Review', val: 0, color: '#7C3AED', border: '#8B5CF6', bg: '#F5F3FF' }
+        ].map((card, i) => (
+          <div key={i} style={{
+            backgroundColor: '#ffffff',
+            padding: '20px',
+            borderRadius: '12px',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.04)',
+            border: '1px solid #E2E8F0',
+            borderLeft: `5px solid ${card.border}`,
+            display: 'flex',
+            flexDirection: 'column',
+            justify: 'space-between'
+          }}>
+            <span style={{ fontSize: '12px', color: '#64748B', fontWeight: '600' }}>{card.label}</span>
+            <h2 style={{ margin: '8px 0 0 0', color: card.color, fontSize: '28px', fontWeight: '800' }}>{card.val}</h2>
+          </div>
+        ))}
       </div>
 
-      {/* Live Table */}
-      <div style={{ backgroundColor: '#fff', padding: '24px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>
-        <h3 style={{ margin: '0 0 16px 0', color: '#752E3F' }}>Live Employee Attendance Table ({currentDateFormatted})</h3>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+      {/* Main Table Container */}
+      <div style={{
+        backgroundColor: '#ffffff',
+        padding: '28px',
+        borderRadius: '14px',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
+        border: '1px solid #E2E8F0'
+      }}>
+        <h3 style={{ margin: '0 0 20px 0', color: '#752E3F', fontSize: '17px', fontWeight: '800' }}>
+          Live Employee Attendance Roster ({currentDateFormatted})
+        </h3>
+        <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0', fontSize: '14px' }}>
           <thead>
-            <tr style={{ backgroundColor: '#752E3F', color: '#fff', textAlign: 'left' }}>
-              <th style={{ padding: '12px' }}>Employee ID</th>
-              <th style={{ padding: '12px' }}>Employee Name</th>
-              <th style={{ padding: '12px' }}>Department</th>
-              <th style={{ padding: '12px' }}>Punch In</th>
-              <th style={{ padding: '12px' }}>Punch Out</th>
-              <th style={{ padding: '12px' }}>Working Duration</th>
-              <th style={{ padding: '12px' }}>Status</th>
+            <tr style={{ background: 'linear-gradient(90deg, #752E3F 0%, #59212F 100%)', color: '#fff', textAlign: 'left' }}>
+              <th style={{ padding: '14px 16px', borderRadius: '8px 0 0 0', fontWeight: '700' }}>Emp ID</th>
+              <th style={{ padding: '14px 16px', fontWeight: '700' }}>Employee Name</th>
+              <th style={{ padding: '14px 16px', fontWeight: '700' }}>Department</th>
+              <th style={{ padding: '14px 16px', fontWeight: '700' }}>Punch In</th>
+              <th style={{ padding: '14px 16px', fontWeight: '700' }}>Punch Out</th>
+              <th style={{ padding: '14px 16px', fontWeight: '700' }}>Working Duration</th>
+              <th style={{ padding: '14px 16px', borderRadius: '0 8px 0 0', fontWeight: '700' }}>Status</th>
             </tr>
           </thead>
           <tbody>
             {employees.map((emp, i) => (
-              <tr key={emp.empId} style={{ backgroundColor: i % 2 === 0 ? '#fafafa' : '#fff', borderBottom: '1px solid #eee' }}>
-                <td style={{ padding: '12px', fontWeight: 'bold' }}>{emp.empId}</td>
-                <td style={{ padding: '12px' }}>{emp.name}</td>
-                <td style={{ padding: '12px' }}>{emp.dept}</td>
-                <td style={{ padding: '12px' }}>{emp.punchIn}</td>
-                <td style={{ padding: '12px' }}>{emp.punchOut}</td>
-                <td style={{ padding: '12px' }}>{emp.hours}</td>
-                <td style={{ padding: '12px' }}>
+              <tr key={emp.empId} style={{
+                backgroundColor: i % 2 === 0 ? '#F8FAFC' : '#ffffff',
+                borderBottom: '1px solid #E2E8F0',
+                transition: 'background-color 0.15s ease'
+              }}>
+                <td style={{ padding: '14px 16px', fontWeight: '700', color: '#752E3F' }}>{emp.empId}</td>
+                <td style={{ padding: '14px 16px', fontWeight: '600', color: '#0F172A' }}>{emp.name}</td>
+                <td style={{ padding: '14px 16px', color: '#475569' }}>{emp.dept}</td>
+                <td style={{ padding: '14px 16px', fontWeight: '600', color: emp.punchIn !== '--:--:--' ? '#059669' : '#94A3B8' }}>{emp.punchIn}</td>
+                <td style={{ padding: '14px 16px', color: '#475569' }}>{emp.punchOut}</td>
+                <td style={{ padding: '14px 16px', fontWeight: '600', color: '#334155' }}>{emp.hours}</td>
+                <td style={{ padding: '14px 16px' }}>
                   <span style={{
-                    backgroundColor: emp.status === 'Present' ? '#E8F5E9' : emp.status === 'Leave' ? '#FFF3E0' : emp.status === 'Late' ? '#E1F5FE' : '#FFEBEE',
-                    color: emp.status === 'Present' ? '#2E7D32' : emp.status === 'Leave' ? '#E65100' : emp.status === 'Late' ? '#0288D1' : '#D32F2F',
-                    padding: '4px 10px',
-                    borderRadius: '12px',
+                    backgroundColor: emp.status === 'Present' ? '#ECFDF5' : emp.status === 'Leave' ? '#FFFBEB' : emp.status === 'Late' ? '#F0F9FF' : '#FEF2F2',
+                    color: emp.status === 'Present' ? '#059669' : emp.status === 'Leave' ? '#D97706' : emp.status === 'Late' ? '#0288D1' : '#DC2626',
+                    padding: '5px 12px',
+                    borderRadius: '20px',
                     fontSize: '12px',
-                    fontWeight: 'bold'
+                    fontWeight: '800',
+                    border: `1px solid ${emp.status === 'Present' ? '#A7F3D0' : emp.status === 'Leave' ? '#FDE68A' : emp.status === 'Late' ? '#BAE6FD' : '#FECACA'}`
                   }}>
-                    {emp.status}
+                    ● {emp.status}
                   </span>
                 </td>
               </tr>
