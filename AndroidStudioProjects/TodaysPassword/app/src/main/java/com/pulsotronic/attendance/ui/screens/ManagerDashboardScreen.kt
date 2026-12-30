@@ -202,7 +202,7 @@ fun EmployeeMasterSection(
             listOf(
                 EmployeeUser("PULSO001", "Swapnil Kamthe", "Management", "Managing Partner", "sk@pulsotronic.co.in", role = "Manager"),
                 EmployeeUser("PULSO002", "Mangesh Olokar", "Production & Service", "Production & Service Manager", "mo@pulsotronic.co.in", role = "Employee"),
-                EmployeeUser("PULSO003", "Magesh Karunakaran", "Technical Services", "Field Service Engineer", "magesh.k@pulsotronic.in", role = "Employee"),
+                EmployeeUser("PULSO003", "Magesh Karunakaran", "Sales & Service", "Sales and Service Manager South Region", "magesh.k@pulsotronic.in", role = "Manager"),
                 EmployeeUser("PULSO004", "Rupesh Naik", "Technical Services & Management", "Technical Lead & Manager", "rupesh.naik@pulsotronic.in", role = "Manager"),
                 EmployeeUser("PULSO005", "Siddhhesh Jadhav", "Design Department", "Sr Design and Project Engineer", "Project1@pulsotronic.co.in", role = "Employee"),
                 EmployeeUser("PULSO006", "Amol Suravade", "Technical Services", "Field Service Engineer", "amol.suravade@pulsotronic.co.in", role = "Employee"),
@@ -217,7 +217,7 @@ fun EmployeeMasterSection(
         isSyncingEmps = true
         coroutineScope.launch(Dispatchers.IO) {
             try {
-                val url = java.net.URL("http://10.0.2.2:3000/api/employees")
+                val url = java.net.URL("https://pulsotronic-attendance.vercel.app/api/employees")
                 val conn = url.openConnection() as java.net.HttpURLConnection
                 conn.connectTimeout = 3000
                 conn.readTimeout = 3000
