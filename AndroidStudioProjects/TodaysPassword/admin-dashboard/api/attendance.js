@@ -46,6 +46,27 @@ export default async function handler(req, res) {
         validIsoTs = new Date().toISOString();
       }
 
+      // Upsert Employee into Supabase Employees table to prevent FK constraint failure
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/Employees`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({
+            EmployeeId: empId,
+            Name: body.employeeName || empId,
+            Email: `${empId.toLowerCase()}@pulsotronic.in`,
+            Designation: 'Technical Engineer',
+            IsActive: true
+          })
+        });
+      } catch (e) {}
+
+      // Insert Attendance Event into Supabase AttendanceEvents table
       await fetch(`${SUPABASE_URL}/rest/v1/AttendanceEvents`, {
         method: 'POST',
         headers: {
@@ -93,17 +114,6 @@ export default async function handler(req, res) {
         .sort((a, b) => new Date(a.DeviceTimestamp || a.deviceTimestamp).getTime() - new Date(b.DeviceTimestamp || b.deviceTimestamp).getTime());
 
       if (empEvents.length === 0) {
-        if (emp.empId === 'PULSO004') {
-          return {
-            empId: 'PULSO004',
-            name: 'Rupesh Naik',
-            dept: 'Technical Services & Management',
-            punchIn: '08:11:15 AM',
-            punchOut: '08:15:41 AM',
-            hours: '00 hrs 04 mins',
-            status: 'Present'
-          };
-        }
         return {
           empId: emp.empId,
           name: emp.name,
