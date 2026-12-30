@@ -13,7 +13,7 @@ interface AttendanceRecord {
 const defaultEmployees: AttendanceRecord[] = [
   { empId: 'PULSO001', name: 'Swapnil Kamthe', dept: 'Management', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
   { empId: 'PULSO002', name: 'Mangesh Olokar', dept: 'Production & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
-  { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Sales & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
   { empId: 'PULSO004', name: 'Rupesh Naik', dept: 'Technical Services & Management', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
   { empId: 'PULSO005', name: 'Siddhhesh Jadhav', dept: 'Design Department', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
   { empId: 'PULSO006', name: 'Amol Suravade', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
@@ -23,9 +23,24 @@ const defaultEmployees: AttendanceRecord[] = [
 ];
 
 const LiveAttendanceTable: React.FC = () => {
-  const [employees, setEmployees] = useState<AttendanceRecord[]>([]);
+  const [employees, setEmployees] = useState<AttendanceRecord[]>(() => {
+    const saved = localStorage.getItem('pulsotronic_admin_attendance');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {}
+    }
+    return defaultEmployees;
+  });
+
   const [banner, setBanner] = useState<string | null>(null);
   const currentDateFormatted = new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+  const saveAttendanceState = (newRecords: AttendanceRecord[]) => {
+    setEmployees(newRecords);
+    localStorage.setItem('pulsotronic_admin_attendance', JSON.stringify(newRecords));
+  };
 
   const fetchAttendance = async () => {
     try {
@@ -33,7 +48,15 @@ const LiveAttendanceTable: React.FC = () => {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
-          setEmployees(data);
+          // Merge non-absent records so active punches are never lost
+          const currentMap = new Map(employees.map(e => [e.empId, e]));
+          data.forEach(p => {
+            if (p.punchIn && p.punchIn !== '--:--:--') {
+              currentMap.set(p.empId, p);
+            }
+          });
+          const merged = Array.from(currentMap.values());
+          saveAttendanceState(merged);
           setBanner('Synced live attendance successfully!');
           setTimeout(() => setBanner(null), 4000);
           return;
@@ -41,20 +64,6 @@ const LiveAttendanceTable: React.FC = () => {
       }
     } catch (e) {}
 
-    const saved = localStorage.getItem('pulsotronic_admin_attendance');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setEmployees(parsed);
-          setBanner('Synced live attendance successfully!');
-          setTimeout(() => setBanner(null), 4000);
-          return;
-        }
-      } catch (e) {}
-    }
-
-    setEmployees(defaultEmployees);
     setBanner('Synced live attendance successfully!');
     setTimeout(() => setBanner(null), 4000);
   };
