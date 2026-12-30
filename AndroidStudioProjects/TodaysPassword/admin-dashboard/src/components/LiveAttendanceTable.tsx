@@ -10,16 +10,16 @@ interface AttendanceRecord {
   status: string;
 }
 
-const defaultEmployees = [
-  { empId: 'PULSO001', name: 'Swapnil Kamthe', dept: 'Management' },
-  { empId: 'PULSO002', name: 'Mangesh Olokar', dept: 'Production & Service' },
-  { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Technical Services' },
-  { empId: 'PULSO004', name: 'Rupesh Naik', dept: 'Technical Services & Management' },
-  { empId: 'PULSO005', name: 'Siddhhesh Jadhav', dept: 'Design Department' },
-  { empId: 'PULSO006', name: 'Amol Suravade', dept: 'Technical Services' },
-  { empId: 'PULSO007', name: 'Akshay', dept: 'Technical Services' },
-  { empId: 'PULSO008', name: 'Sumit', dept: 'Technical Services' },
-  { empId: 'PULSO009', name: 'Monal Patil', dept: 'Sales & Service' }
+const defaultEmployees: AttendanceRecord[] = [
+  { empId: 'PULSO001', name: 'Swapnil Kamthe', dept: 'Management', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO002', name: 'Mangesh Olokar', dept: 'Production & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO004', name: 'Rupesh Naik', dept: 'Technical Services & Management', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO005', name: 'Siddhhesh Jadhav', dept: 'Design Department', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO006', name: 'Amol Suravade', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO007', name: 'Akshay', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO008', name: 'Sumit', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO009', name: 'Monal Patil', dept: 'Sales & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' }
 ];
 
 const LiveAttendanceTable: React.FC = () => {
@@ -28,72 +28,33 @@ const LiveAttendanceTable: React.FC = () => {
   const currentDateFormatted = new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
   const fetchAttendance = async () => {
-    let recordsMap: { [key: string]: any } = {};
-
     try {
       const res = await fetch('/api/attendance');
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data)) {
-          data.forEach(p => {
-            const id = p.empId || p.EmployeeId;
-            if (id) {
-              let hoursStr = p.hours || '00 hrs 00 mins';
-              const pIn = p.punchIn || p.PunchIn || '--:--:--';
-              const pOut = p.punchOut || p.PunchOut || '--:--:--';
-
-              if (pIn !== '--:--:--' && pOut !== '--:--:--') {
-                const parseToSec = (tStr: string) => {
-                  const parts = tStr.split(':').map(Number);
-                  return (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);
-                };
-                const inSec = parseToSec(pIn);
-                const outSec = parseToSec(pOut);
-                let diff = outSec - inSec;
-                if (diff < 0) diff += 86400;
-                const h = Math.floor(diff / 3600);
-                const m = Math.floor((diff % 3600) / 60);
-                const s = diff % 60;
-                hoursStr = `${h.toString().padStart(2, '0')} hrs ${m.toString().padStart(2, '0')} mins (${s}s)`;
-              }
-
-              recordsMap[id] = {
-                punchIn: pIn,
-                punchOut: pOut,
-                hours: hoursStr,
-                status: p.status || 'Present'
-              };
-            }
-          });
+        if (Array.isArray(data) && data.length > 0) {
+          setEmployees(data);
+          setBanner('Synced live attendance successfully!');
+          setTimeout(() => setBanner(null), 4000);
+          return;
         }
       }
     } catch (e) {}
 
-    const updated = defaultEmployees.map(emp => {
-      const rec = recordsMap[emp.empId];
-      if (rec) {
-        return {
-          empId: emp.empId,
-          name: emp.name,
-          dept: emp.dept,
-          punchIn: rec.punchIn,
-          punchOut: rec.punchOut,
-          hours: rec.hours,
-          status: rec.status
-        };
-      }
-      return {
-        empId: emp.empId,
-        name: emp.name,
-        dept: emp.dept,
-        punchIn: '--:--:--',
-        punchOut: '--:--:--',
-        hours: '00 hrs 00 mins',
-        status: 'Absent'
-      };
-    });
+    const saved = localStorage.getItem('pulsotronic_admin_attendance');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setEmployees(parsed);
+          setBanner('Synced live attendance successfully!');
+          setTimeout(() => setBanner(null), 4000);
+          return;
+        }
+      } catch (e) {}
+    }
 
-    setEmployees(updated);
+    setEmployees(defaultEmployees);
     setBanner('Synced live attendance successfully!');
     setTimeout(() => setBanner(null), 4000);
   };
