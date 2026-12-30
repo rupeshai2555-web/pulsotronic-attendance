@@ -20,19 +20,16 @@ const App: React.FC = () => {
         alignItems: 'center',
         boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <div style={{
-            backgroundColor: 'rgba(255,255,255,0.15)',
-            width: '42px',
-            height: '42px',
-            borderRadius: '10px',
+            backgroundColor: '#ffffff',
+            padding: '6px 12px',
+            borderRadius: '8px',
             display: 'flex',
-            justifyContent: 'center',
             alignItems: 'center',
-            fontSize: '22px',
-            fontWeight: 'bold'
+            boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
           }}>
-            ⚡
+            <img src="/logo.png" alt="Pulsotronic Technology Logo" style={{ height: '36px', objectFit: 'contain' }} />
           </div>
           <div>
             <h1 style={{ margin: 0, fontSize: '20px', fontWeight: '800', letterSpacing: '-0.3px' }}>Pulsotronic Enterprise Admin Portal</h1>
