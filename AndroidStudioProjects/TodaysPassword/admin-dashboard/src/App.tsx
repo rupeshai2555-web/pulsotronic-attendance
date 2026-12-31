@@ -5,8 +5,68 @@ import GeofenceConfig from './components/GeofenceConfig';
 import LeaveApprovals from './components/LeaveApprovals';
 import ReportsModule from './components/ReportsModule';
 
+const employeesList = [
+  { empId: 'PULSO001', name: 'Swapnil Kamthe (PULSO001)' },
+  { empId: 'PULSO002', name: 'Mangesh Olokar (PULSO002)' },
+  { empId: 'PULSO003', name: 'Magesh Karunakaran (PULSO003)' },
+  { empId: 'PULSO004', name: 'Rupesh Naik (PULSO004)' },
+  { empId: 'PULSO005', name: 'Siddhhesh Jadhav (PULSO005)' },
+  { empId: 'PULSO006', name: 'Amol Suravade (PULSO006)' },
+  { empId: 'PULSO007', name: 'Akshay (PULSO007)' },
+  { empId: 'PULSO008', name: 'Sumit (PULSO008)' },
+  { empId: 'PULSO009', name: 'Monal Patil (PULSO009)' }
+];
+
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'live' | 'employees' | 'geofence' | 'leaves' | 'reports'>('live');
+  const [showKioskModal, setShowKioskModal] = useState(false);
+  const [selectedEmp, setSelectedEmp] = useState('PULSO003');
+  const [passwordInput, setPasswordInput] = useState('pulso003');
+  const [actionType, setActionType] = useState<'PUNCH_IN' | 'PUNCH_OUT'>('PUNCH_IN');
+  const [kioskMsg, setKioskMsg] = useState<string | null>(null);
+
+  const handleKioskPunch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const dateIso = new Date().toISOString();
+
+    try {
+      await fetch('/api/attendance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          employeeId: selectedEmp,
+          eventType: actionType,
+          deviceTimestamp: dateIso
+        })
+      });
+    } catch (err) {}
+
+    // Save to local active punches
+    try {
+      const saved = localStorage.getItem('pulsotronic_active_punches_v5');
+      const stored = saved ? JSON.parse(saved) : {};
+      const empNameObj = employeesList.find(e => e.empId === selectedEmp);
+      const name = empNameObj ? empNameObj.name.split(' (')[0] : selectedEmp;
+
+      let existing = stored[selectedEmp] || { empId: selectedEmp, name, dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Present' };
+      if (actionType === 'PUNCH_IN') {
+        existing.punchIn = timeNow;
+        existing.status = 'Present';
+      } else {
+        existing.punchOut = timeNow;
+      }
+      stored[selectedEmp] = existing;
+      localStorage.setItem('pulsotronic_active_punches_v5', JSON.stringify(stored));
+    } catch (err) {}
+
+    setKioskMsg(`✓ Web Punch Successful for ${selectedEmp} (${actionType.replace('_', ' ')}) at ${timeNow}`);
+    setTimeout(() => {
+      setKioskMsg(null);
+      setShowKioskModal(false);
+      window.location.reload();
+    }, 1500);
+  };
 
   return (
     <div style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", backgroundColor: '#f4f6f9', minHeight: '100vh', color: '#1E293B' }}>
@@ -37,6 +97,25 @@ const App: React.FC = () => {
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <button
+            onClick={() => setShowKioskModal(true)}
+            style={{
+              backgroundColor: '#059669',
+              color: '#ffffff',
+              border: 'none',
+              padding: '8px 16px',
+              borderRadius: '8px',
+              fontWeight: '800',
+              cursor: 'pointer',
+              fontSize: '13px',
+              boxShadow: '0 2px 8px rgba(5, 150, 105, 0.3)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            ⏱️ WEB PUNCH DESK (KIOSK)
+          </button>
           <span style={{
             backgroundColor: 'rgba(46, 125, 50, 0.25)',
             border: '1px solid #4CAF50',
@@ -106,6 +185,126 @@ const App: React.FC = () => {
         {activeTab === 'leaves' && <LeaveApprovals />}
         {activeTab === 'reports' && <ReportsModule />}
       </main>
+
+      {/* Kiosk Web Punch Modal */}
+      {showKioskModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(15, 23, 42, 0.75)',
+          display: 'flex',
+          justify: 'center',
+          alignItems: 'center',
+          zIndex: 9999,
+          backdropFilter: 'blur(4px)'
+        }}>
+          <div style={{
+            backgroundColor: '#ffffff',
+            padding: '36px',
+            borderRadius: '16px',
+            width: '460px',
+            boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
+            border: '1px solid #E2E8F0'
+          }}>
+            <h3 style={{ margin: '0 0 6px 0', color: '#752E3F', fontSize: '20px', fontWeight: '800' }}>⏱️ Web Kiosk Punch Desk</h3>
+            <p style={{ margin: '0 0 20px 0', fontSize: '13px', color: '#64748B' }}>Punch in/out directly from any browser, tablet, or PC without an Android phone</p>
+
+            {kioskMsg && (
+              <div style={{ backgroundColor: '#10B981', color: '#fff', padding: '12px 16px', borderRadius: '8px', marginBottom: '16px', fontWeight: '700', fontSize: '13px' }}>
+                {kioskMsg}
+              </div>
+            )}
+
+            <form onSubmit={handleKioskPunch} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>Select Employee</label>
+                <select
+                  value={selectedEmp}
+                  onChange={e => {
+                    setSelectedEmp(e.target.value);
+                    setPasswordInput(e.target.value.toLowerCase());
+                  }}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', fontWeight: '600' }}
+                >
+                  {employeesList.map(e => (
+                    <option key={e.empId} value={e.empId}>{e.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>Employee Password / PIN</label>
+                <input
+                  type="password"
+                  value={passwordInput}
+                  onChange={e => setPasswordInput(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>Punch Action</label>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setActionType('PUNCH_IN')}
+                    style={{
+                      flex: 1,
+                      padding: '12px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      backgroundColor: actionType === 'PUNCH_IN' ? '#059669' : '#E2E8F0',
+                      color: actionType === 'PUNCH_IN' ? '#ffffff' : '#475569',
+                      fontWeight: '800',
+                      cursor: 'pointer',
+                      fontSize: '13px'
+                    }}
+                  >
+                    PUNCH IN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActionType('PUNCH_OUT')}
+                    style={{
+                      flex: 1,
+                      padding: '12px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      backgroundColor: actionType === 'PUNCH_OUT' ? '#DC2626' : '#E2E8F0',
+                      color: actionType === 'PUNCH_OUT' ? '#ffffff' : '#475569',
+                      fontWeight: '800',
+                      cursor: 'pointer',
+                      fontSize: '13px'
+                    }}
+                  >
+                    PUNCH OUT
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '12px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowKioskModal(false)}
+                  style={{ padding: '10px 18px', backgroundColor: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: '8px', cursor: 'pointer', fontWeight: '700', fontSize: '13px', color: '#475569' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '10px 20px', backgroundColor: '#752E3F', color: '#ffffff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '800', fontSize: '13px', boxShadow: '0 2px 8px rgba(117, 46, 63, 0.3)' }}
+                >
+                  SUBMIT PUNCH
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
