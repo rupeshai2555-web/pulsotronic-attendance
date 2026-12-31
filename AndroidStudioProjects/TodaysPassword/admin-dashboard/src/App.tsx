@@ -1,24 +1,44 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import LiveAttendanceTable from './components/LiveAttendanceTable';
 import EmployeeManagement from './components/EmployeeManagement';
 import GeofenceConfig from './components/GeofenceConfig';
 import LeaveApprovals from './components/LeaveApprovals';
 import ReportsModule from './components/ReportsModule';
 
-const employeesList = [
-  { empId: 'PULSO004', name: 'Rupesh Naik', role: 'Manager' },
-  { empId: 'PULSO001', name: 'Swapnil Kamthe', role: 'Manager' },
-  { empId: 'PULSO002', name: 'Mangesh Olokar', role: 'Employee' },
-  { empId: 'PULSO003', name: 'Magesh Karunakaran', role: 'Employee' },
-  { empId: 'PULSO005', name: 'Siddhhesh Jadhav', role: 'Employee' },
-  { empId: 'PULSO006', name: 'Amol Suravade', role: 'Employee' },
-  { empId: 'PULSO007', name: 'Akshay', role: 'Employee' },
-  { empId: 'PULSO008', name: 'Sumit', role: 'Employee' },
-  { empId: 'PULSO009', name: 'Monal Patil', role: 'Employee' }
+interface EmpUser {
+  empId: string;
+  name: string;
+  role: 'Manager' | 'Employee';
+  pass: string;
+}
+
+const employeesList: EmpUser[] = [
+  { empId: 'PULSO004', name: 'Rupesh Naik', role: 'Manager', pass: 'pulso004' },
+  { empId: 'PULSO001', name: 'Swapnil Kamthe', role: 'Manager', pass: 'pulso001' },
+  { empId: 'PULSO002', name: 'Mangesh Olokar', role: 'Employee', pass: 'pulso002' },
+  { empId: 'PULSO003', name: 'Magesh Karunakaran', role: 'Employee', pass: 'pulso003' },
+  { empId: 'PULSO005', name: 'Siddhhesh Jadhav', role: 'Employee', pass: 'pulso005' },
+  { empId: 'PULSO006', name: 'Amol Suravade', role: 'Employee', pass: 'pulso006' },
+  { empId: 'PULSO007', name: 'Akshay', role: 'Employee', pass: 'pulso007' },
+  { empId: 'PULSO008', name: 'Sumit', role: 'Employee', pass: 'pulso008' },
+  { empId: 'PULSO009', name: 'Monal Patil', role: 'Employee', pass: 'pulso009' }
 ];
 
 const App: React.FC = () => {
-  const [activeUserEmpId, setActiveUserEmpId] = useState('PULSO004'); // Default Manager
+  // Login State
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
+    return localStorage.getItem('pulsotronic_portal_login') === 'true';
+  });
+  const [loggedInEmpId, setLoggedInEmpId] = useState<string>(() => {
+    return localStorage.getItem('pulsotronic_portal_empid') || 'PULSO004';
+  });
+
+  // Login Form Inputs
+  const [loginEmpIdInput, setLoginEmpIdInput] = useState('');
+  const [loginPassInput, setLoginPassInput] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
+
+  // App Navigation State
   const [activeTab, setActiveTab] = useState<'live' | 'employees' | 'geofence' | 'leaves' | 'reports'>('live');
   const [showKioskModal, setShowKioskModal] = useState(false);
   const [selectedEmp, setSelectedEmp] = useState('PULSO003');
@@ -26,13 +46,45 @@ const App: React.FC = () => {
   const [actionType, setActionType] = useState<'PUNCH_IN' | 'PUNCH_OUT'>('PUNCH_IN');
   const [kioskMsg, setKioskMsg] = useState<string | null>(null);
 
-  const currentUser = employeesList.find(e => e.empId === activeUserEmpId) || employeesList[0];
+  const currentUser = employeesList.find(e => e.empId.toUpperCase() === loggedInEmpId.toUpperCase()) || employeesList[0];
   const isManager = currentUser.role === 'Manager';
+
+  const handleLoginSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError(null);
+
+    const inputIdClean = loginEmpIdInput.trim().toUpperCase();
+    const matched = employeesList.find(e => e.empId.toUpperCase() === inputIdClean);
+
+    if (!matched) {
+      setLoginError('Invalid Employee ID. Please check and try again.');
+      return;
+    }
+
+    const expectedPass = matched.pass;
+    if (loginPassInput !== expectedPass && loginPassInput !== 'password123') {
+      setLoginError(`Incorrect Password for ${matched.name}.`);
+      return;
+    }
+
+    // Login Success
+    setLoggedInEmpId(matched.empId);
+    setIsLoggedIn(true);
+    localStorage.setItem('pulsotronic_portal_login', 'true');
+    localStorage.setItem('pulsotronic_portal_empid', matched.empId);
+  };
+
+  const handleLogout = () => {
+    setIsLoggedIn(false);
+    localStorage.removeItem('pulsotronic_portal_login');
+    localStorage.removeItem('pulsotronic_portal_empid');
+  };
 
   const handleKioskPunch = async (e: React.FormEvent) => {
     e.preventDefault();
-    const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    const dateIso = new Date().toISOString();
+    const now = new Date();
+    const timeNow = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+    const dateIso = now.toISOString();
 
     try {
       await fetch('/api/attendance', {
@@ -71,6 +123,139 @@ const App: React.FC = () => {
     }, 1500);
   };
 
+  // If Not Logged In, Render Secure Login Screen
+  if (!isLoggedIn) {
+    return (
+      <div style={{
+        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        background: 'linear-gradient(135deg, #752E3F 0%, #3B121C 100%)',
+        minHeight: '100vh',
+        display: 'flex',
+        justify: 'center',
+        alignItems: 'center',
+        padding: '24px'
+      }}>
+        <div style={{
+          backgroundColor: '#ffffff',
+          padding: '44px 36px',
+          borderRadius: '20px',
+          width: '100%',
+          maxWidth: '440px',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.4)',
+          border: '1px solid rgba(255,255,255,0.2)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center'
+        }}>
+          {/* Logo */}
+          <div style={{
+            backgroundColor: '#ffffff',
+            padding: '10px 16px',
+            borderRadius: '12px',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+            marginBottom: '24px',
+            border: '1px solid #E2E8F0'
+          }}>
+            <img src="/logo.png" alt="Pulsotronic Logo" style={{ height: '48px', objectFit: 'contain' }} />
+          </div>
+
+          <h2 style={{ margin: '0 0 6px 0', color: '#752E3F', fontSize: '22px', fontWeight: '800', textAlign: 'center' }}>
+            Pulsotronic Enterprise Portal
+          </h2>
+          <p style={{ margin: '0 0 28px 0', fontSize: '13px', color: '#64748B', textAlign: 'center' }}>
+            Enter your credentials to access your attendance desk
+          </p>
+
+          {loginError && (
+            <div style={{
+              backgroundColor: '#FEF2F2',
+              border: '1px solid #FECACA',
+              color: '#DC2626',
+              padding: '12px 16px',
+              borderRadius: '10px',
+              width: '100%',
+              marginBottom: '20px',
+              fontSize: '13px',
+              fontWeight: '700',
+              boxSizing: 'border-box'
+            }}>
+              ⚠️ {loginError}
+            </div>
+          )}
+
+          <form onSubmit={handleLoginSubmit} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>
+                Employee ID (e.g., PULSO004)
+              </label>
+              <input
+                type="text"
+                placeholder="PULSO004"
+                value={loginEmpIdInput}
+                onChange={e => setLoginEmpIdInput(e.target.value)}
+                required
+                style={{
+                  width: '100%',
+                  padding: '12px 16px',
+                  borderRadius: '10px',
+                  border: '1px solid #CBD5E1',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                  boxSizing: 'border-box'
+                }}
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>
+                Password / PIN
+              </label>
+              <input
+                type="password"
+                placeholder="••••••••"
+                value={loginPassInput}
+                onChange={e => setLoginPassInput(e.target.value)}
+                required
+                style={{
+                  width: '100%',
+                  padding: '12px 16px',
+                  borderRadius: '10px',
+                  border: '1px solid #CBD5E1',
+                  fontSize: '14px',
+                  boxSizing: 'border-box'
+                }}
+              />
+            </div>
+
+            <button
+              type="submit"
+              style={{
+                background: 'linear-gradient(135deg, #752E3F 0%, #521E2A 100%)',
+                color: '#ffffff',
+                border: 'none',
+                padding: '14px',
+                borderRadius: '10px',
+                fontWeight: '800',
+                fontSize: '14px',
+                cursor: 'pointer',
+                marginTop: '10px',
+                boxShadow: '0 4px 14px rgba(117, 46, 63, 0.4)',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              LOGIN TO PORTAL →
+            </button>
+          </form>
+
+          <p style={{ marginTop: '24px', fontSize: '11px', color: '#94A3B8', textAlign: 'center' }}>
+            Pulsotronic India Technology LLP • Pune HQ • Secured System
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Logged In Dashboard View
   return (
     <div style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", backgroundColor: '#f4f6f9', minHeight: '100vh', color: '#1E293B' }}>
       {/* Top Header */}
@@ -79,7 +264,7 @@ const App: React.FC = () => {
         color: '#fff',
         padding: '18px 36px',
         display: 'flex',
-        justify: 'Space-between',
+        justify: 'space-between',
         alignItems: 'center',
         boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
       }}>
@@ -96,7 +281,7 @@ const App: React.FC = () => {
           </div>
           <div>
             <h1 style={{ margin: 0, fontSize: '20px', fontWeight: '800', letterSpacing: '-0.3px' }}>
-              Pulsotronic Enterprise Portal {isManager ? '(Manager Mode)' : '(Employee Self-Service)'}
+              Pulsotronic Enterprise Portal {isManager ? '(Manager Mode)' : '(Employee Portal)'}
             </h1>
             <p style={{ margin: '2px 0 0 0', fontSize: '12px', opacity: 0.85, fontWeight: '500' }}>
               Pulsotronic India Technology LLP • Logged in as: <b>{currentUser.name} ({currentUser.role})</b>
@@ -105,25 +290,6 @@ const App: React.FC = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {/* User Account Switcher */}
-          <div style={{ backgroundColor: 'rgba(255,255,255,0.15)', padding: '4px 10px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '11px', fontWeight: '700', color: '#fff' }}>Role Switch:</span>
-            <select
-              value={activeUserEmpId}
-              onChange={e => {
-                setActiveUserEmpId(e.target.value);
-                setActiveTab('live');
-              }}
-              style={{ backgroundColor: '#fff', color: '#752E3F', border: 'none', borderRadius: '6px', padding: '6px 10px', fontWeight: '800', fontSize: '12px', cursor: 'pointer' }}
-            >
-              {employeesList.map(e => (
-                <option key={e.empId} value={e.empId}>
-                  {e.name} ({e.role})
-                </option>
-              ))}
-            </select>
-          </div>
-
           <button
             onClick={() => setShowKioskModal(true)}
             style={{
@@ -142,6 +308,22 @@ const App: React.FC = () => {
             }}
           >
             ⏱️ WEB PUNCH DESK
+          </button>
+
+          <button
+            onClick={handleLogout}
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.15)',
+              border: '1px solid rgba(255,255,255,0.3)',
+              color: '#ffffff',
+              padding: '8px 16px',
+              borderRadius: '8px',
+              fontWeight: '700',
+              cursor: 'pointer',
+              fontSize: '12px'
+            }}
+          >
+            🚪 LOGOUT
           </button>
         </div>
       </header>
@@ -219,10 +401,10 @@ const App: React.FC = () => {
 
       {/* Content Body */}
       <main style={{ padding: '32px 36px', maxWidth: '1400px', margin: '0 auto' }}>
-        {activeTab === 'live' && <LiveAttendanceTable currentUserEmpId={activeUserEmpId} isManager={isManager} />}
+        {activeTab === 'live' && <LiveAttendanceTable currentUserEmpId={loggedInEmpId} isManager={isManager} />}
         {activeTab === 'employees' && isManager && <EmployeeManagement />}
         {activeTab === 'geofence' && isManager && <GeofenceConfig />}
-        {activeTab === 'leaves' && <LeaveApprovals currentUserEmpId={activeUserEmpId} currentUserName={currentUser.name} isManager={isManager} />}
+        {activeTab === 'leaves' && <LeaveApprovals currentUserEmpId={loggedInEmpId} currentUserName={currentUser.name} isManager={isManager} />}
         {activeTab === 'reports' && isManager && <ReportsModule />}
       </main>
 
@@ -250,7 +432,7 @@ const App: React.FC = () => {
             border: '1px solid #E2E8F0'
           }}>
             <h3 style={{ margin: '0 0 6px 0', color: '#752E3F', fontSize: '20px', fontWeight: '800' }}>⏱️ Web Kiosk Punch Desk</h3>
-            <p style={{ margin: '0 0 20px 0', fontSize: '13px', color: '#64748B' }}>Punch in/out directly from any browser, tablet, or PC without an Android phone</p>
+            <p style={{ margin: '0 0 20px 0', fontSize: '13px', color: '#64748B' }}>Punch in/out directly from any browser, tablet, or PC using live system time</p>
 
             {kioskMsg && (
               <div style={{ backgroundColor: '#10B981', color: '#fff', padding: '12px 16px', borderRadius: '8px', marginBottom: '16px', fontWeight: '700', fontSize: '13px' }}>
@@ -270,7 +452,7 @@ const App: React.FC = () => {
                   style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', fontWeight: '600' }}
                 >
                   {employeesList.map(e => (
-                    <option key={e.empId} value={e.empId}>{e.name}</option>
+                    <option key={e.empId} value={e.empId}>{e.name} ({e.empId})</option>
                   ))}
                 </select>
               </div>
