@@ -17,6 +17,14 @@ interface Props {
   isManager?: boolean;
 }
 
+const defaultSampleLeaves: LeaveReq[] = [
+  { id: 'LR-2001', empId: 'PULSO002', name: 'Mangesh Olokar', type: 'Casual Leave', dates: '10/12/2026 to 12/12/2026', days: 2, reason: 'Personal work & travel', status: 'Pending' },
+  { id: 'LR-57425', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Casual Leave', dates: '18/12/2026 to 22/12/2026', days: 1, reason: 'gvuhibjiponoik', status: 'Approved' },
+  { id: 'LR-9921', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Sick Leave', dates: '23/01/2027 to 27/01/2027', days: 1, reason: 'dsssdfsfsgsfgefgpjpepfgjbmpekgbmke', status: 'Approved' },
+  { id: 'LR-1002', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Casual Leave', dates: '17/12/2026 to 18/12/2026', days: 1, reason: 'picnic', status: 'Approved' },
+  { id: 'LR-1003', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Duty / Field Work', dates: '02/12/2026 to 04/12/2026', days: 2, reason: 'kdjfnsdf', status: 'Approved' }
+];
+
 const LeaveApprovals: React.FC<Props> = ({ currentUserEmpId = 'PULSO004', currentUserName = 'Rupesh Naik', isManager = true }) => {
   const [requests, setRequests] = useState<LeaveReq[]>([]);
   const [banner, setBanner] = useState<string | null>(null);
@@ -29,39 +37,35 @@ const LeaveApprovals: React.FC<Props> = ({ currentUserEmpId = 'PULSO004', curren
   const [reason, setReason] = useState('');
 
   const fetchLeaveRequests = async () => {
-    const sampleLeaves: LeaveReq[] = [
-      { id: 'LR-9921', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Sick Leave', dates: '23/01/2027 to 27/01/2027', days: 1, reason: 'dsssdfsfsgsfgefgpjpepfgjbmpekgbmke', status: 'Pending' },
-      { id: 'LR-1002', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Casual Leave', dates: '17/12/2026 to 18/12/2026', days: 1, reason: 'picnic', status: 'Pending' },
-      { id: 'LR-1003', empId: 'PULSO004', name: 'Rupesh Naik', type: 'Duty / Field Work', dates: '02/12/2026 to 04/12/2026', days: 2, reason: 'kdjfnsdf', status: 'Pending' }
-    ];
-
+    let serverData: LeaveReq[] = [];
     try {
       const res = await fetch('/api/leave');
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setRequests(data);
-          setBanner('Synced latest leave requests successfully!');
-          setTimeout(() => setBanner(null), 4000);
-          return;
+        if (Array.isArray(data)) {
+          serverData = data;
         }
       }
     } catch (e) {}
 
+    let localData: LeaveReq[] = [];
     const saved = localStorage.getItem('pulsotronic_leave_requests');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setRequests(parsed);
-          setBanner('Synced latest leave requests successfully!');
-          setTimeout(() => setBanner(null), 4000);
-          return;
-        }
+        if (Array.isArray(parsed)) localData = parsed;
       } catch (e) {}
     }
 
-    setRequests(sampleLeaves);
+    // Merge serverData, localData, and defaultSampleLeaves uniquely by ID
+    const map = new Map<string, LeaveReq>();
+    defaultSampleLeaves.forEach(r => map.set(r.id, r));
+    localData.forEach(r => map.set(r.id, r));
+    serverData.forEach(r => map.set(r.id, r));
+
+    const merged = Array.from(map.values());
+    setRequests(merged);
+    localStorage.setItem('pulsotronic_leave_requests', JSON.stringify(merged));
     setBanner('Synced latest leave requests successfully!');
     setTimeout(() => setBanner(null), 4000);
   };
@@ -155,7 +159,7 @@ const LeaveApprovals: React.FC<Props> = ({ currentUserEmpId = 'PULSO004', curren
         </div>
       )}
 
-      {/* Web Employee Apply For Leave Form (For Non-Android Users) */}
+      {/* Web Employee Apply For Leave Form (For Non-Android Staff) */}
       {!isManager && (
         <div style={{
           backgroundColor: '#ffffff',

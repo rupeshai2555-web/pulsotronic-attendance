@@ -1,6 +1,6 @@
 import fs from 'fs';
 
-const TMP_FILE = '/tmp/pulsotronic_leaves_v6.json';
+const TMP_FILE = '/tmp/pulsotronic_leaves_v7.json';
 
 function getLeaves() {
   try {
@@ -12,6 +12,7 @@ function getLeaves() {
   } catch (e) {}
 
   return [
+    { id: 'LR-2001', employeeId: 'PULSO002', employeeName: 'Mangesh Olokar', leaveType: 'Casual Leave', startDate: '10/12/2026', endDate: '12/12/2026', totalDays: 2, reason: 'Personal work & travel', status: 'Pending' },
     { id: 'LR-57425', employeeId: 'PULSO004', employeeName: 'Rupesh Naik', leaveType: 'Casual Leave', startDate: '18/12/2026', endDate: '22/12/2026', totalDays: 1, reason: 'gvuhibjiponoik', status: 'Approved' },
     { id: 'LR-9921', employeeId: 'PULSO004', employeeName: 'Rupesh Naik', leaveType: 'Sick Leave', startDate: '23/01/2027', endDate: '27/01/2027', totalDays: 1, reason: 'dsssdfsfsgsfgefgpjpepfgjbmpekgbmke', status: 'Approved' },
     { id: 'LR-1002', employeeId: 'PULSO004', employeeName: 'Rupesh Naik', leaveType: 'Casual Leave', startDate: '17/12/2026', endDate: '18/12/2026', totalDays: 1, reason: 'picnic', status: 'Approved' },
@@ -84,7 +85,6 @@ export default async function handler(req, res) {
     // ignore
   }
 
-  // Return both camelCase and duplicate keys so both web and mobile apps parse successfully
   const formatted = leaveRequests.map(r => ({
     id: r.id,
     employeeId: r.employeeId || r.empId,
@@ -95,7 +95,6 @@ export default async function handler(req, res) {
     totalDays: r.totalDays || r.days || 1,
     reason: r.reason,
     status: r.status,
-    // extra aliases for safety
     empId: r.employeeId || r.empId,
     name: r.employeeName || r.name,
     type: r.leaveType || r.type,
