@@ -68,7 +68,7 @@ function calculateExactDuration(punchIn: string, punchOut: string): string {
 
 function getStoredPunches(): { [key: string]: AttendanceRecord } {
   try {
-    const saved = localStorage.getItem('pulsotronic_active_punches_v7');
+    const saved = localStorage.getItem('pulsotronic_active_punches_v5');
     if (saved) return JSON.parse(saved);
   } catch (e) {}
   return {};
@@ -76,7 +76,7 @@ function getStoredPunches(): { [key: string]: AttendanceRecord } {
 
 function saveStoredPunches(punches: { [key: string]: AttendanceRecord }) {
   try {
-    localStorage.setItem('pulsotronic_active_punches_v7', JSON.stringify(punches));
+    localStorage.setItem('pulsotronic_active_punches_v5', JSON.stringify(punches));
   } catch (e) {}
 }
 
