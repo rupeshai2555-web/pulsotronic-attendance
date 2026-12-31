@@ -39,7 +39,6 @@ function saveCustomPasswords(map: { [key: string]: string }) {
 }
 
 const App: React.FC = () => {
-  // Login State
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     return localStorage.getItem('pulsotronic_portal_login') === 'true';
   });
@@ -47,12 +46,10 @@ const App: React.FC = () => {
     return localStorage.getItem('pulsotronic_portal_empid') || 'PULSO004';
   });
 
-  // Login Form Inputs
   const [loginEmpIdInput, setLoginEmpIdInput] = useState('');
   const [loginPassInput, setLoginPassInput] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
 
-  // Change Password Modal State
   const [showChangePassModal, setShowChangePassModal] = useState(false);
   const [oldPassInput, setOldPassInput] = useState('');
   const [newPassInput, setNewPassInput] = useState('');
@@ -60,7 +57,6 @@ const App: React.FC = () => {
   const [changePassMsg, setChangePassMsg] = useState<string | null>(null);
   const [changePassError, setChangePassError] = useState<string | null>(null);
 
-  // App Navigation State
   const [activeTab, setActiveTab] = useState<'live' | 'employees' | 'geofence' | 'leaves' | 'reports'>('live');
   const [showKioskModal, setShowKioskModal] = useState(false);
   const [selectedEmp, setSelectedEmp] = useState('PULSO003');
@@ -69,7 +65,6 @@ const App: React.FC = () => {
   const [kioskMsg, setKioskMsg] = useState<string | null>(null);
 
   const customPassMap = getCustomPasswords();
-
   const currentUser = defaultEmployeesList.find(e => e.empId.toUpperCase() === loggedInEmpId.toUpperCase()) || defaultEmployeesList[0];
   const isManager = currentUser.role === 'Manager';
 
@@ -124,7 +119,6 @@ const App: React.FC = () => {
       return;
     }
 
-    // Save custom password
     const updatedMap = { ...customPassMap, [currentUser.empId]: newPassInput };
     saveCustomPasswords(updatedMap);
 
@@ -157,8 +151,8 @@ const App: React.FC = () => {
     } catch (err) {}
 
     try {
-      const saved = localStorage.getItem('pulsotronic_active_punches_v5');
-      const stored = saved ? JSON.parse(saved) : {};
+      const saved7 = localStorage.getItem('pulsotronic_active_punches_v7');
+      const stored = saved7 ? JSON.parse(saved7) : {};
       const empNameObj = defaultEmployeesList.find(e => e.empId === selectedEmp);
       const name = empNameObj ? empNameObj.name : selectedEmp;
 
@@ -166,10 +160,40 @@ const App: React.FC = () => {
       if (actionType === 'PUNCH_IN') {
         existing.punchIn = timeNow;
         existing.status = 'Present';
+        if (existing.punchOut === '--:--:--') existing.punchOut = 'Working / Active';
       } else {
         existing.punchOut = timeNow;
+        if (existing.punchIn === '--:--:--') existing.punchIn = '09:00:00 AM';
+        existing.status = 'Present';
       }
+
+      const parseToSec = (tStr: string) => {
+        if (!tStr || tStr === '--:--:--' || tStr.includes('Working')) return null;
+        const isPM = tStr.toUpperCase().includes('PM');
+        const isAM = tStr.toUpperCase().includes('AM');
+        const clean = tStr.replace(/AM|PM/gi, '').trim();
+        const parts = clean.split(':').map(Number);
+        if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) return null;
+        let h = parts[0];
+        const m = parts[1];
+        const s = parts[2] || 0;
+        if (isPM && h < 12) h += 12;
+        if (isAM && h === 12) h = 0;
+        return h * 3600 + m * 60 + s;
+      };
+
+      const inSec = parseToSec(existing.punchIn);
+      const outSec = parseToSec(existing.punchOut);
+      if (inSec !== null && outSec !== null) {
+        let diffSec = outSec - inSec;
+        if (diffSec < 0) diffSec += 86400;
+        const h = Math.floor(diffSec / 3600);
+        const m = Math.floor((diffSec % 3600) / 60);
+        existing.hours = `${h.toString().padStart(2, '0')} hrs ${m.toString().padStart(2, '0')} mins`;
+      }
+
       stored[selectedEmp] = existing;
+      localStorage.setItem('pulsotronic_active_punches_v7', JSON.stringify(stored));
       localStorage.setItem('pulsotronic_active_punches_v5', JSON.stringify(stored));
     } catch (err) {}
 
