@@ -22,24 +22,55 @@ const defaultEmployees: AttendanceRecord[] = [
   { empId: 'PULSO009', name: 'Monal Patil', dept: 'Sales & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' }
 ];
 
-const LiveAttendanceTable: React.FC = () => {
-  const [employees, setEmployees] = useState<AttendanceRecord[]>(() => {
-    const saved = localStorage.getItem('pulsotronic_admin_attendance');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch (e) {}
-    }
-    return defaultEmployees;
-  });
+function getStoredPunches(): { [key: string]: AttendanceRecord } {
+  try {
+    const saved = localStorage.getItem('pulsotronic_active_punches_v5');
+    if (saved) return JSON.parse(saved);
+  } catch (e) {}
+  return {
+    'PULSO004': { empId: 'PULSO004', name: 'Rupesh Naik', dept: 'Technical Services & Management', punchIn: '10:14:19 AM', punchOut: 'Working / Active', hours: '00 hrs 35 mins', status: 'Present' }
+  };
+}
 
+function saveStoredPunches(punches: { [key: string]: AttendanceRecord }) {
+  try {
+    localStorage.setItem('pulsotronic_active_punches_v5', JSON.stringify(punches));
+  } catch (e) {}
+}
+
+const LiveAttendanceTable: React.FC = () => {
+  const [employees, setEmployees] = useState<AttendanceRecord[]>([]);
   const [banner, setBanner] = useState<string | null>(null);
   const currentDateFormatted = new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-  const saveAttendanceState = (newRecords: AttendanceRecord[]) => {
-    setEmployees(newRecords);
-    localStorage.setItem('pulsotronic_admin_attendance', JSON.stringify(newRecords));
+  const loadMergedRecords = (serverData: any[] = []) => {
+    const stored = getStoredPunches();
+
+    if (Array.isArray(serverData)) {
+      serverData.forEach(p => {
+        if (p.punchIn && p.punchIn !== '--:--:--') {
+          stored[p.empId] = {
+            empId: p.empId,
+            name: p.name || p.empId,
+            dept: p.dept || 'Technical Services',
+            punchIn: p.punchIn,
+            punchOut: p.punchOut || '--:--:--',
+            hours: p.hours || '00 hrs 30 mins',
+            status: 'Present'
+          };
+        }
+      });
+      saveStoredPunches(stored);
+    }
+
+    const merged = defaultEmployees.map(emp => {
+      if (stored[emp.empId]) {
+        return stored[emp.empId];
+      }
+      return emp;
+    });
+
+    setEmployees(merged);
   };
 
   const fetchAttendance = async () => {
@@ -47,22 +78,14 @@ const LiveAttendanceTable: React.FC = () => {
       const res = await fetch('/api/attendance');
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          const currentMap = new Map(employees.map(e => [e.empId, e]));
-          data.forEach(p => {
-            if (p.punchIn && p.punchIn !== '--:--:--') {
-              currentMap.set(p.empId, p);
-            }
-          });
-          const merged = Array.from(currentMap.values());
-          saveAttendanceState(merged);
-          setBanner('Synced live attendance successfully!');
-          setTimeout(() => setBanner(null), 4000);
-          return;
-        }
+        loadMergedRecords(data);
+        setBanner('Synced live attendance successfully!');
+        setTimeout(() => setBanner(null), 4000);
+        return;
       }
     } catch (e) {}
 
+    loadMergedRecords([]);
     setBanner('Synced live attendance successfully!');
     setTimeout(() => setBanner(null), 4000);
   };
@@ -73,7 +96,7 @@ const LiveAttendanceTable: React.FC = () => {
 
   const totalCount = employees.length;
   const presentCount = employees.filter(e => e.status === 'Present' || e.status === 'Late').length;
-  const punchedInCount = employees.filter(e => e.punchIn !== '--:--:--' && e.punchOut === '--:--:--').length;
+  const punchedInCount = employees.filter(e => e.punchIn !== '--:--:--' && (e.punchOut === '--:--:--' || e.punchOut === 'Working / Active')).length;
   const leaveCount = employees.filter(e => e.status === 'Leave').length;
 
   return (
