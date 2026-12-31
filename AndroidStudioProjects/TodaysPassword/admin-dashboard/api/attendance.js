@@ -22,7 +22,7 @@ function saveEvents(events) {
 const defaultEmployees = [
   { empId: 'PULSO001', name: 'Swapnil Kamthe', dept: 'Management' },
   { empId: 'PULSO002', name: 'Mangesh Olokar', dept: 'Production & Service' },
-  { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Technical Services' },
+  { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Sales & Service' },
   { empId: 'PULSO004', name: 'Rupesh Naik', dept: 'Technical Services & Management' },
   { empId: 'PULSO005', name: 'Siddhhesh Jadhav', dept: 'Design Department' },
   { empId: 'PULSO006', name: 'Amol Suravade', dept: 'Technical Services' },
@@ -97,7 +97,7 @@ export default async function handler(req, res) {
       const ts = ev.timestamp;
       const timeMs = new Date(ts).getTime();
       const dateObj = new Date(ts);
-      const timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const timeStr = dateObj.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
       const evType = ev.eventType;
 
       if (evType === 'PUNCH_IN') {

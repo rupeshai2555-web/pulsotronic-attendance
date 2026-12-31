@@ -110,7 +110,7 @@ const LiveAttendanceTable: React.FC<Props> = ({ currentUserEmpId = 'PULSO004', i
   const leaveCount = displayEmployees.filter(e => e.status === 'Leave').length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', paddingBottom: '60px' }}>
       {banner && (
         <div style={{
           backgroundColor: '#10B981',
@@ -200,7 +200,8 @@ const LiveAttendanceTable: React.FC<Props> = ({ currentUserEmpId = 'PULSO004', i
         padding: '28px',
         borderRadius: '14px',
         boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
-        border: '1px solid #E2E8F0'
+        border: '1px solid #E2E8F0',
+        overflowX: 'auto'
       }}>
         <h3 style={{ margin: '0 0 20px 0', color: '#752E3F', fontSize: '17px', fontWeight: '800' }}>
           {isManager ? `Live Employee Attendance Roster (${currentDateFormatted})` : `My Attendance Record (${currentDateFormatted})`}
