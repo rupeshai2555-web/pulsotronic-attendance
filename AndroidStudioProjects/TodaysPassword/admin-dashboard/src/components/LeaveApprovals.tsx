@@ -29,7 +29,7 @@ const LeaveApprovals: React.FC<Props> = ({ currentUserEmpId = 'PULSO004', curren
   const [requests, setRequests] = useState<LeaveReq[]>([]);
   const [banner, setBanner] = useState<string | null>(null);
 
-  // Form State for Web Employee Leave Submission
+  // Form State for Web Employee / Manager Leave Submission
   const [leaveType, setLeaveType] = useState('Casual Leave');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -57,7 +57,6 @@ const LeaveApprovals: React.FC<Props> = ({ currentUserEmpId = 'PULSO004', curren
       } catch (e) {}
     }
 
-    // Merge serverData, localData, and defaultSampleLeaves uniquely by ID
     const map = new Map<string, LeaveReq>();
     defaultSampleLeaves.forEach(r => map.set(r.id, r));
     localData.forEach(r => map.set(r.id, r));
@@ -136,7 +135,7 @@ const LeaveApprovals: React.FC<Props> = ({ currentUserEmpId = 'PULSO004', curren
     setStartDate('');
     setEndDate('');
     setReason('');
-    setBanner(`✓ Leave Application (${leaveType}) submitted successfully for manager approval!`);
+    setBanner(`✓ Leave Application (${leaveType}) submitted successfully for ${currentUserName}!`);
     setTimeout(() => setBanner(null), 4000);
   };
 
@@ -159,107 +158,105 @@ const LeaveApprovals: React.FC<Props> = ({ currentUserEmpId = 'PULSO004', curren
         </div>
       )}
 
-      {/* Web Employee Apply For Leave Form (For Non-Android Staff) */}
-      {!isManager && (
-        <div style={{
-          backgroundColor: '#ffffff',
-          padding: '28px',
-          borderRadius: '14px',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
-          border: '1px solid #E2E8F0'
-        }}>
-          <h3 style={{ margin: '0 0 6px 0', color: '#752E3F', fontSize: '18px', fontWeight: '800' }}>
-            📝 Web Leave Application (For Non-Android Staff)
-          </h3>
-          <p style={{ margin: '0 0 20px 0', fontSize: '13px', color: '#64748B' }}>
-            Submit a leave request directly from your browser for manager approval
-          </p>
+      {/* Web Apply For Leave Form (Available for Both Managers and Employees) */}
+      <div style={{
+        backgroundColor: '#ffffff',
+        padding: '28px',
+        borderRadius: '14px',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
+        border: '1px solid #E2E8F0'
+      }}>
+        <h3 style={{ margin: '0 0 6px 0', color: '#752E3F', fontSize: '18px', fontWeight: '800' }}>
+          📝 Apply For Leave ({currentUserName})
+        </h3>
+        <p style={{ margin: '0 0 20px 0', fontSize: '13px', color: '#64748B' }}>
+          {isManager ? 'Submit a new leave application as a Manager' : 'Submit a leave request directly from your browser'}
+        </p>
 
-          <form onSubmit={handleApplyLeave} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '16px' }}>
-              <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>Leave Type</label>
-                <select
-                  value={leaveType}
-                  onChange={e => setLeaveType(e.target.value)}
-                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', fontWeight: '600' }}
-                >
-                  <option value="Casual Leave">Casual Leave</option>
-                  <option value="Sick Leave">Sick Leave</option>
-                  <option value="Earned Leave">Earned Leave</option>
-                  <option value="Duty / Field Work">Duty / Field Work</option>
-                </select>
-              </div>
-
-              <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>Start Date</label>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={e => setStartDate(e.target.value)}
-                  required
-                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', boxSizing: 'border-box' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>End Date</label>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={e => setEndDate(e.target.value)}
-                  required
-                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', boxSizing: 'border-box' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>Total Days</label>
-                <input
-                  type="number"
-                  min="1"
-                  max="30"
-                  value={totalDays}
-                  onChange={e => setTotalDays(Number(e.target.value))}
-                  required
-                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', boxSizing: 'border-box' }}
-                />
-              </div>
+        <form onSubmit={handleApplyLeave} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '16px' }}>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>Leave Type</label>
+              <select
+                value={leaveType}
+                onChange={e => setLeaveType(e.target.value)}
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', fontWeight: '600' }}
+              >
+                <option value="Casual Leave">Casual Leave</option>
+                <option value="Sick Leave">Sick Leave</option>
+                <option value="Earned Leave">Earned Leave</option>
+                <option value="Duty / Field Work">Duty / Field Work</option>
+              </select>
             </div>
 
             <div>
-              <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>Reason for Leave</label>
-              <textarea
-                value={reason}
-                onChange={e => setReason(e.target.value)}
-                placeholder="Specify your reason for leave..."
+              <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>Start Date</label>
+              <input
+                type="date"
+                value={startDate}
+                onChange={e => setStartDate(e.target.value)}
                 required
-                rows={3}
-                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', boxSizing: 'border-box', fontFamily: 'inherit' }}
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', boxSizing: 'border-box' }}
               />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button
-                type="submit"
-                style={{
-                  background: 'linear-gradient(135deg, #752E3F 0%, #521E2A 100%)',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '12px 24px',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: '800',
-                  fontSize: '13px',
-                  boxShadow: '0 4px 12px rgba(117, 46, 63, 0.25)'
-                }}
-              >
-                SUBMIT LEAVE APPLICATION
-              </button>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>End Date</label>
+              <input
+                type="date"
+                value={endDate}
+                onChange={e => setEndDate(e.target.value)}
+                required
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', boxSizing: 'border-box' }}
+              />
             </div>
-          </form>
-        </div>
-      )}
+
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>Total Days</label>
+              <input
+                type="number"
+                min="1"
+                max="30"
+                value={totalDays}
+                onChange={e => setTotalDays(Number(e.target.value))}
+                required
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', boxSizing: 'border-box' }}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '6px' }}>Reason for Leave</label>
+            <textarea
+              value={reason}
+              onChange={e => setReason(e.target.value)}
+              placeholder="Specify your reason for leave..."
+              required
+              rows={3}
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', boxSizing: 'border-box', fontFamily: 'inherit' }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              type="submit"
+              style={{
+                background: 'linear-gradient(135deg, #752E3F 0%, #521E2A 100%)',
+                color: '#ffffff',
+                border: 'none',
+                padding: '12px 24px',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                fontWeight: '800',
+                fontSize: '13px',
+                boxShadow: '0 4px 12px rgba(117, 46, 63, 0.25)'
+              }}
+            >
+              SUBMIT LEAVE APPLICATION
+            </button>
+          </div>
+        </form>
+      </div>
 
       {/* Main Table Container */}
       <div style={{
@@ -381,7 +378,7 @@ const LeaveApprovals: React.FC<Props> = ({ currentUserEmpId = 'PULSO004', curren
                       </div>
                     ) : (
                       <span style={{ color: '#94A3B8', fontStyle: 'italic', fontSize: '13px' }}>
-                        {req.status === 'Pending' ? 'Awaiting Manager Review' : 'Completed'}
+                        {req.status === 'Pending' ? 'Awaiting Review' : 'Completed'}
                       </span>
                     )}
                   </td>
