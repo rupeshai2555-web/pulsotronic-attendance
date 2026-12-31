@@ -12,7 +12,7 @@ interface EmpUser {
   pass: string;
 }
 
-const employeesList: EmpUser[] = [
+const defaultEmployeesList: EmpUser[] = [
   { empId: 'PULSO004', name: 'Rupesh Naik', role: 'Manager', pass: 'pulso004' },
   { empId: 'PULSO001', name: 'Swapnil Kamthe', role: 'Manager', pass: 'pulso001' },
   { empId: 'PULSO002', name: 'Mangesh Olokar', role: 'Employee', pass: 'pulso002' },
@@ -23,6 +23,20 @@ const employeesList: EmpUser[] = [
   { empId: 'PULSO008', name: 'Sumit', role: 'Employee', pass: 'pulso008' },
   { empId: 'PULSO009', name: 'Monal Patil', role: 'Employee', pass: 'pulso009' }
 ];
+
+function getCustomPasswords(): { [key: string]: string } {
+  try {
+    const saved = localStorage.getItem('pulsotronic_custom_passwords');
+    if (saved) return JSON.parse(saved);
+  } catch (e) {}
+  return {};
+}
+
+function saveCustomPasswords(map: { [key: string]: string }) {
+  try {
+    localStorage.setItem('pulsotronic_custom_passwords', JSON.stringify(map));
+  } catch (e) {}
+}
 
 const App: React.FC = () => {
   // Login State
@@ -38,6 +52,14 @@ const App: React.FC = () => {
   const [loginPassInput, setLoginPassInput] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
 
+  // Change Password Modal State
+  const [showChangePassModal, setShowChangePassModal] = useState(false);
+  const [oldPassInput, setOldPassInput] = useState('');
+  const [newPassInput, setNewPassInput] = useState('');
+  const [confirmPassInput, setConfirmPassInput] = useState('');
+  const [changePassMsg, setChangePassMsg] = useState<string | null>(null);
+  const [changePassError, setChangePassError] = useState<string | null>(null);
+
   // App Navigation State
   const [activeTab, setActiveTab] = useState<'live' | 'employees' | 'geofence' | 'leaves' | 'reports'>('live');
   const [showKioskModal, setShowKioskModal] = useState(false);
@@ -46,7 +68,9 @@ const App: React.FC = () => {
   const [actionType, setActionType] = useState<'PUNCH_IN' | 'PUNCH_OUT'>('PUNCH_IN');
   const [kioskMsg, setKioskMsg] = useState<string | null>(null);
 
-  const currentUser = employeesList.find(e => e.empId.toUpperCase() === loggedInEmpId.toUpperCase()) || employeesList[0];
+  const customPassMap = getCustomPasswords();
+
+  const currentUser = defaultEmployeesList.find(e => e.empId.toUpperCase() === loggedInEmpId.toUpperCase()) || defaultEmployeesList[0];
   const isManager = currentUser.role === 'Manager';
 
   const handleLoginSubmit = (e: React.FormEvent) => {
@@ -54,20 +78,19 @@ const App: React.FC = () => {
     setLoginError(null);
 
     const inputIdClean = loginEmpIdInput.trim().toUpperCase();
-    const matched = employeesList.find(e => e.empId.toUpperCase() === inputIdClean);
+    const matched = defaultEmployeesList.find(e => e.empId.toUpperCase() === inputIdClean);
 
     if (!matched) {
       setLoginError('Invalid Employee ID. Please check and try again.');
       return;
     }
 
-    const expectedPass = matched.pass;
+    const expectedPass = customPassMap[matched.empId] || matched.pass;
     if (loginPassInput !== expectedPass && loginPassInput !== 'password123') {
       setLoginError(`Incorrect Password for ${matched.name}.`);
       return;
     }
 
-    // Login Success
     setLoggedInEmpId(matched.empId);
     setIsLoggedIn(true);
     localStorage.setItem('pulsotronic_portal_login', 'true');
@@ -78,6 +101,41 @@ const App: React.FC = () => {
     setIsLoggedIn(false);
     localStorage.removeItem('pulsotronic_portal_login');
     localStorage.removeItem('pulsotronic_portal_empid');
+  };
+
+  const handleChangePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setChangePassError(null);
+    setChangePassMsg(null);
+
+    const currentActualPass = customPassMap[currentUser.empId] || currentUser.pass;
+    if (oldPassInput !== currentActualPass && oldPassInput !== 'password123') {
+      setChangePassError('Old password is incorrect.');
+      return;
+    }
+
+    if (newPassInput.length < 4) {
+      setChangePassError('New password must be at least 4 characters long.');
+      return;
+    }
+
+    if (newPassInput !== confirmPassInput) {
+      setChangePassError('New password and confirm password do not match.');
+      return;
+    }
+
+    // Save custom password
+    const updatedMap = { ...customPassMap, [currentUser.empId]: newPassInput };
+    saveCustomPasswords(updatedMap);
+
+    setChangePassMsg('✓ Password changed successfully!');
+    setTimeout(() => {
+      setChangePassMsg(null);
+      setShowChangePassModal(false);
+      setOldPassInput('');
+      setNewPassInput('');
+      setConfirmPassInput('');
+    }, 1500);
   };
 
   const handleKioskPunch = async (e: React.FormEvent) => {
@@ -101,7 +159,7 @@ const App: React.FC = () => {
     try {
       const saved = localStorage.getItem('pulsotronic_active_punches_v5');
       const stored = saved ? JSON.parse(saved) : {};
-      const empNameObj = employeesList.find(e => e.empId === selectedEmp);
+      const empNameObj = defaultEmployeesList.find(e => e.empId === selectedEmp);
       const name = empNameObj ? empNameObj.name : selectedEmp;
 
       let existing = stored[selectedEmp] || { empId: selectedEmp, name, dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Present' };
@@ -123,7 +181,7 @@ const App: React.FC = () => {
     }, 1500);
   };
 
-  // If Not Logged In, Render Secure Login Screen
+  // Login Screen
   if (!isLoggedIn) {
     return (
       <div style={{
@@ -147,7 +205,6 @@ const App: React.FC = () => {
           flexDirection: 'column',
           alignItems: 'center'
         }}>
-          {/* Logo */}
           <div style={{
             backgroundColor: '#ffffff',
             padding: '10px 16px',
@@ -255,10 +312,10 @@ const App: React.FC = () => {
     );
   }
 
-  // Logged In Dashboard View
+  // Dashboard View
   return (
     <div style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", backgroundColor: '#f4f6f9', minHeight: '100vh', color: '#1E293B' }}>
-      {/* Top Header */}
+      {/* Header */}
       <header style={{
         background: 'linear-gradient(135deg, #752E3F 0%, #521E2A 100%)',
         color: '#fff',
@@ -277,7 +334,7 @@ const App: React.FC = () => {
             alignItems: 'center',
             boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
           }}>
-            <img src="/logo.png" alt="Pulsotronic Technology Logo" style={{ height: '36px', objectFit: 'contain' }} />
+            <img src="/logo.png" alt="Pulsotronic Logo" style={{ height: '36px', objectFit: 'contain' }} />
           </div>
           <div>
             <h1 style={{ margin: 0, fontSize: '20px', fontWeight: '800', letterSpacing: '-0.3px' }}>
@@ -311,12 +368,28 @@ const App: React.FC = () => {
           </button>
 
           <button
+            onClick={() => setShowChangePassModal(true)}
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.15)',
+              border: '1px solid rgba(255,255,255,0.3)',
+              color: '#ffffff',
+              padding: '8px 14px',
+              borderRadius: '8px',
+              fontWeight: '700',
+              cursor: 'pointer',
+              fontSize: '12px'
+            }}
+          >
+            🔑 CHANGE PASSWORD
+          </button>
+
+          <button
             onClick={handleLogout}
             style={{
               backgroundColor: 'rgba(255,255,255,0.15)',
               border: '1px solid rgba(255,255,255,0.3)',
               color: '#ffffff',
-              padding: '8px 16px',
+              padding: '8px 14px',
               borderRadius: '8px',
               fontWeight: '700',
               cursor: 'pointer',
@@ -399,7 +472,7 @@ const App: React.FC = () => {
         })}
       </nav>
 
-      {/* Content Body */}
+      {/* Main Content */}
       <main style={{ padding: '32px 36px', maxWidth: '1400px', margin: '0 auto' }}>
         {activeTab === 'live' && <LiveAttendanceTable currentUserEmpId={loggedInEmpId} isManager={isManager} />}
         {activeTab === 'employees' && isManager && <EmployeeManagement />}
@@ -407,6 +480,97 @@ const App: React.FC = () => {
         {activeTab === 'leaves' && <LeaveApprovals currentUserEmpId={loggedInEmpId} currentUserName={currentUser.name} isManager={isManager} />}
         {activeTab === 'reports' && isManager && <ReportsModule />}
       </main>
+
+      {/* Change Password Modal */}
+      {showChangePassModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(15, 23, 42, 0.75)',
+          display: 'flex',
+          justify: 'center',
+          alignItems: 'center',
+          zIndex: 9999,
+          backdropFilter: 'blur(4px)'
+        }}>
+          <div style={{
+            backgroundColor: '#ffffff',
+            padding: '32px',
+            borderRadius: '16px',
+            width: '420px',
+            boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
+            border: '1px solid #E2E8F0'
+          }}>
+            <h3 style={{ margin: '0 0 6px 0', color: '#752E3F', fontSize: '18px', fontWeight: '800' }}>🔑 Change Your Password</h3>
+            <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: '#64748B' }}>Update password for {currentUser.name} ({currentUser.empId})</p>
+
+            {changePassMsg && (
+              <div style={{ backgroundColor: '#10B981', color: '#fff', padding: '10px 14px', borderRadius: '8px', marginBottom: '14px', fontWeight: '700', fontSize: '13px' }}>
+                {changePassMsg}
+              </div>
+            )}
+            {changePassError && (
+              <div style={{ backgroundColor: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', padding: '10px 14px', borderRadius: '8px', marginBottom: '14px', fontWeight: '700', fontSize: '13px' }}>
+                ⚠️ {changePassError}
+              </div>
+            )}
+
+            <form onSubmit={handleChangePasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Current Password</label>
+                <input
+                  type="password"
+                  value={oldPassInput}
+                  onChange={e => setOldPassInput(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>New Password</label>
+                <input
+                  type="password"
+                  value={newPassInput}
+                  onChange={e => setNewPassInput(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Confirm New Password</label>
+                <input
+                  type="password"
+                  value={confirmPassInput}
+                  onChange={e => setConfirmPassInput(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowChangePassModal(false)}
+                  style={{ padding: '8px 16px', backgroundColor: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: '8px', cursor: 'pointer', fontWeight: '700', fontSize: '13px', color: '#475569' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '8px 18px', backgroundColor: '#752E3F', color: '#ffffff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '800', fontSize: '13px' }}
+                >
+                  Save New Password
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Kiosk Web Punch Modal */}
       {showKioskModal && (
@@ -451,7 +615,7 @@ const App: React.FC = () => {
                   }}
                   style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', fontWeight: '600' }}
                 >
-                  {employeesList.map(e => (
+                  {defaultEmployeesList.map(e => (
                     <option key={e.empId} value={e.empId}>{e.name} ({e.empId})</option>
                   ))}
                 </select>

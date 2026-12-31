@@ -15,7 +15,7 @@ interface Employee {
 const initialDefaultList: Employee[] = [
   { empId: 'PULSO001', name: 'Swapnil Kamthe', email: 'sk@pulsotronic.co.in', dept: 'Management', designation: 'Managing Partner', device: 'Bound (Pixel 7)', password: 'pulso001', role: 'Manager', active: true },
   { empId: 'PULSO002', name: 'Mangesh Olokar', email: 'mo@pulsotronic.co.in', dept: 'Production & Service', designation: 'Production & Service Manager', device: 'Bound (Samsung A54)', password: 'pulso002', role: 'Employee', active: true },
-  { empId: 'PULSO003', name: 'Magesh Karunakaran', email: 'magesh.k@pulsotronic.in', dept: 'Technical Services', designation: 'Field Service Engineer', device: 'Bound (OnePlus 11)', password: 'pulso003', role: 'Employee', active: true },
+  { empId: 'PULSO003', name: 'Magesh Karunakaran', email: 'magesh.k@pulsotronic.in', dept: 'Sales & Service', designation: 'Sales and Service Manager South Region', device: 'Bound (OnePlus 11)', password: 'pulso003', role: 'Manager', active: true },
   { empId: 'PULSO004', name: 'Rupesh Naik', email: 'rupesh.naik@pulsotronic.in', dept: 'Technical Services & Management', designation: 'Technical Lead & Manager', device: 'Bound (Galaxy S23)', password: 'pulso004', role: 'Manager', active: true },
   { empId: 'PULSO005', name: 'Siddhhesh Jadhav', email: 'Project1@pulsotronic.co.in', dept: 'Design Department', designation: 'Sr Design and Project Engineer', device: 'Bound (Redmi Note 12)', password: 'pulso005', role: 'Employee', active: true },
   { empId: 'PULSO006', name: 'Amol Suravade', email: 'amol.suravade@pulsotronic.co.in', dept: 'Technical Services', designation: 'Field Service Engineer', device: 'Unbound', password: 'pulso006', role: 'Employee', active: true },
@@ -81,6 +81,14 @@ const EmployeeManagement: React.FC = () => {
     };
     const newList = [newEmp, ...employees];
     saveEmployeesList(newList);
+
+    // Save password for login
+    try {
+      const customPassMap = JSON.parse(localStorage.getItem('pulsotronic_custom_passwords') || '{}');
+      customPassMap[empId] = password;
+      localStorage.setItem('pulsotronic_custom_passwords', JSON.stringify(customPassMap));
+    } catch (err) {}
+
     syncServer(newEmp);
     setShowAddModal(false);
     showNotification(`Successfully created new employee ${name} (${empId})!`);
@@ -100,9 +108,17 @@ const EmployeeManagement: React.FC = () => {
     };
     const newList = employees.map(emp => emp.empId === editingEmp.empId ? updatedEmp : emp);
     saveEmployeesList(newList);
+
+    // Save updated password for login
+    try {
+      const customPassMap = JSON.parse(localStorage.getItem('pulsotronic_custom_passwords') || '{}');
+      customPassMap[editingEmp.empId] = password;
+      localStorage.setItem('pulsotronic_custom_passwords', JSON.stringify(customPassMap));
+    } catch (err) {}
+
     syncServer(updatedEmp);
     setEditingEmp(null);
-    showNotification(`Updated employee details for ${name} (${editingEmp.empId})!`);
+    showNotification(`Updated employee details & password for ${name} (${editingEmp.empId})!`);
   };
 
   const handleResetDevice = (emp: Employee) => {
@@ -116,7 +132,15 @@ const EmployeeManagement: React.FC = () => {
     setEmail(emp.email);
     setDept(emp.dept);
     setDesignation(emp.designation);
-    setPassword(emp.password || 'password123');
+
+    // Get current password
+    try {
+      const customPassMap = JSON.parse(localStorage.getItem('pulsotronic_custom_passwords') || '{}');
+      setPassword(customPassMap[emp.empId] || emp.password || emp.empId.toLowerCase());
+    } catch (e) {
+      setPassword(emp.password || emp.empId.toLowerCase());
+    }
+
     setRole(emp.role);
   };
 
@@ -135,6 +159,7 @@ const EmployeeManagement: React.FC = () => {
             setEmpId(`PULSO1${Math.floor(10 + Math.random() * 90)}`);
             setName('');
             setEmail('');
+            setPassword('password123');
             setShowAddModal(true);
           }}
           style={{ backgroundColor: '#752E3F', color: '#fff', border: 'none', padding: '10px 16px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
@@ -184,7 +209,7 @@ const EmployeeManagement: React.FC = () => {
                   onClick={() => openEditModal(emp)}
                   style={{ backgroundColor: '#0288D1', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '4px', fontWeight: 'bold', marginRight: '6px', cursor: 'pointer', fontSize: '12px' }}
                 >
-                  Edit
+                  Edit / Password
                 </button>
                 <button
                   onClick={() => handleResetDevice(emp)}
@@ -225,7 +250,7 @@ const EmployeeManagement: React.FC = () => {
                 <input value={designation} onChange={e => setDesignation(e.target.value)} required style={{ width: '100%', padding: '8px', boxSizing: 'border-box' }} />
               </div>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Password</label>
+                <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Initial Login Password</label>
                 <input value={password} onChange={e => setPassword(e.target.value)} required style={{ width: '100%', padding: '8px', boxSizing: 'border-box' }} />
               </div>
               <div>
@@ -259,12 +284,15 @@ const EmployeeManagement: React.FC = () => {
                 <input value={email} onChange={e => setEmail(e.target.value)} required style={{ width: '100%', padding: '8px', boxSizing: 'border-box' }} />
               </div>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Department & Designation</label>
-                <input value={dept} onChange={e => setDept(e.target.value)} required style={{ width: '100%', padding: '8px', boxSizing: 'border-box', marginBottom: '8px' }} />
+                <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Department</label>
+                <input value={dept} onChange={e => setDept(e.target.value)} required style={{ width: '100%', padding: '8px', boxSizing: 'border-box' }} />
+              </div>
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Designation</label>
                 <input value={designation} onChange={e => setDesignation(e.target.value)} required style={{ width: '100%', padding: '8px', boxSizing: 'border-box' }} />
               </div>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Password</label>
+                <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Employee Password (Manager Reset)</label>
                 <input value={password} onChange={e => setPassword(e.target.value)} required style={{ width: '100%', padding: '8px', boxSizing: 'border-box' }} />
               </div>
               <div>
