@@ -27,20 +27,56 @@ const defaultEmployees: AttendanceRecord[] = [
   { empId: 'PULSO009', name: 'Monal Patil', dept: 'Sales & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' }
 ];
 
+function calculateExactDuration(punchIn: string, punchOut: string): string {
+  if (!punchIn || punchIn === '--:--:--') return '00 hrs 00 mins';
+
+  const parseToSeconds = (timeStr: string): number | null => {
+    if (!timeStr || timeStr === '--:--:--' || timeStr.includes('Working')) return null;
+    const isPM = timeStr.toUpperCase().includes('PM');
+    const isAM = timeStr.toUpperCase().includes('AM');
+    const clean = timeStr.replace(/AM|PM/gi, '').trim();
+    const parts = clean.split(':').map(Number);
+    if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) return null;
+
+    let h = parts[0];
+    const m = parts[1];
+    const s = parts[2] || 0;
+
+    if (isPM && h < 12) h += 12;
+    if (isAM && h === 12) h = 0;
+
+    return h * 3600 + m * 60 + s;
+  };
+
+  const inSec = parseToSeconds(punchIn);
+  if (inSec === null) return '00 hrs 00 mins';
+
+  let outSec = parseToSeconds(punchOut);
+  if (outSec === null) {
+    const now = new Date();
+    outSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  }
+
+  let diffSec = outSec - inSec;
+  if (diffSec < 0) diffSec += 86400;
+
+  const hrs = Math.floor(diffSec / 3600);
+  const mins = Math.floor((diffSec % 3600) / 60);
+
+  return `${hrs.toString().padStart(2, '0')} hrs ${mins.toString().padStart(2, '0')} mins`;
+}
+
 function getStoredPunches(): { [key: string]: AttendanceRecord } {
   try {
-    const saved = localStorage.getItem('pulsotronic_active_punches_v5');
+    const saved = localStorage.getItem('pulsotronic_active_punches_v7');
     if (saved) return JSON.parse(saved);
   } catch (e) {}
-  return {
-    'PULSO003': { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Sales & Service', punchIn: '09:47:49 AM', punchOut: 'Working / Active', hours: '00 hrs 55 mins', status: 'Present' },
-    'PULSO004': { empId: 'PULSO004', name: 'Rupesh Naik', dept: 'Technical Services & Management', punchIn: '10:14:19 AM', punchOut: 'Working / Active', hours: '00 hrs 35 mins', status: 'Present' }
-  };
+  return {};
 }
 
 function saveStoredPunches(punches: { [key: string]: AttendanceRecord }) {
   try {
-    localStorage.setItem('pulsotronic_active_punches_v5', JSON.stringify(punches));
+    localStorage.setItem('pulsotronic_active_punches_v7', JSON.stringify(punches));
   } catch (e) {}
 }
 
@@ -55,13 +91,17 @@ const LiveAttendanceTable: React.FC<Props> = ({ currentUserEmpId = 'PULSO004', i
     if (Array.isArray(serverData)) {
       serverData.forEach(p => {
         if (p.punchIn && p.punchIn !== '--:--:--') {
+          const pIn = p.punchIn;
+          const pOut = p.punchOut || '--:--:--';
+          const exactHours = calculateExactDuration(pIn, pOut);
+
           stored[p.empId] = {
             empId: p.empId,
             name: p.name || p.empId,
             dept: p.dept || 'Technical Services',
-            punchIn: p.punchIn,
-            punchOut: p.punchOut || '--:--:--',
-            hours: p.hours || '00 hrs 30 mins',
+            punchIn: pIn,
+            punchOut: pOut,
+            hours: exactHours,
             status: 'Present'
           };
         }
@@ -70,8 +110,12 @@ const LiveAttendanceTable: React.FC<Props> = ({ currentUserEmpId = 'PULSO004', i
     }
 
     const merged = defaultEmployees.map(emp => {
-      if (stored[emp.empId]) {
-        return stored[emp.empId];
+      const rec = stored[emp.empId];
+      if (rec) {
+        return {
+          ...rec,
+          hours: calculateExactDuration(rec.punchIn, rec.punchOut)
+        };
       }
       return emp;
     });
