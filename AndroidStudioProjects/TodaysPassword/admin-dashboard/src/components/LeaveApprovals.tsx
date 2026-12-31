@@ -156,15 +156,20 @@ const LeaveApprovals: React.FC = () => {
                 <td style={{ padding: '14px 16px', color: '#64748B', maxWidth: '200px' }}>{req.reason}</td>
                 <td style={{ padding: '14px 16px' }}>
                   <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
                     backgroundColor: req.status === 'Approved' ? '#ECFDF5' : req.status === 'Rejected' ? '#FEF2F2' : '#FFFBEB',
                     color: req.status === 'Approved' ? '#059669' : req.status === 'Rejected' ? '#DC2626' : '#D97706',
-                    padding: '5px 12px',
+                    padding: '6px 14px',
                     borderRadius: '20px',
                     fontSize: '12px',
                     fontWeight: '800',
+                    whiteSpace: 'nowrap',
                     border: `1px solid ${req.status === 'Approved' ? '#A7F3D0' : req.status === 'Rejected' ? '#FECACA' : '#FDE68A'}`
                   }}>
-                    ● {req.status}
+                    <span style={{ fontSize: '9px' }}>●</span>
+                    {req.status}
                   </span>
                 </td>
                 <td style={{ padding: '14px 16px' }}>

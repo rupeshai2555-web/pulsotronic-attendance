@@ -219,15 +219,20 @@ const LiveAttendanceTable: React.FC = () => {
                 <td style={{ padding: '14px 16px', fontWeight: '600', color: '#334155' }}>{emp.hours}</td>
                 <td style={{ padding: '14px 16px' }}>
                   <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
                     backgroundColor: emp.status === 'Present' ? '#ECFDF5' : emp.status === 'Leave' ? '#FFFBEB' : emp.status === 'Late' ? '#F0F9FF' : '#FEF2F2',
                     color: emp.status === 'Present' ? '#059669' : emp.status === 'Leave' ? '#D97706' : emp.status === 'Late' ? '#0288D1' : '#DC2626',
-                    padding: '5px 12px',
+                    padding: '6px 14px',
                     borderRadius: '20px',
                     fontSize: '12px',
                     fontWeight: '800',
+                    whiteSpace: 'nowrap',
                     border: `1px solid ${emp.status === 'Present' ? '#A7F3D0' : emp.status === 'Leave' ? '#FDE68A' : emp.status === 'Late' ? '#BAE6FD' : '#FECACA'}`
                   }}>
-                    ● {emp.status}
+                    <span style={{ fontSize: '9px' }}>●</span>
+                    {emp.status}
                   </span>
                 </td>
               </tr>
