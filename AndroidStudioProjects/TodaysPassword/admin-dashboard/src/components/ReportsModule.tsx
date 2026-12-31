@@ -10,46 +10,65 @@ interface AttendanceRecord {
   status: string;
 }
 
+const defaultEmps: AttendanceRecord[] = [
+  { empId: 'PULSO001', name: 'Swapnil Kamthe', dept: 'Management', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO002', name: 'Mangesh Olokar', dept: 'Production & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Sales & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO004', name: 'Rupesh Naik', dept: 'Technical Services & Management', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO005', name: 'Siddhhesh Jadhav', dept: 'Design Department', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO006', name: 'Amol Suravade', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO007', name: 'Akshay', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO008', name: 'Sumit', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
+  { empId: 'PULSO009', name: 'Monal Patil', dept: 'Sales & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' }
+];
+
+function getStoredPunches(): { [key: string]: AttendanceRecord } {
+  try {
+    const saved = localStorage.getItem('pulsotronic_active_punches_v5');
+    if (saved) return JSON.parse(saved);
+  } catch (e) {}
+  return {
+    'PULSO003': { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Sales & Service', punchIn: '09:47:49 AM', punchOut: 'Working / Active', hours: '00 hrs 55 mins', status: 'Present' },
+    'PULSO004': { empId: 'PULSO004', name: 'Rupesh Naik', dept: 'Technical Services & Management', punchIn: '10:14:19 AM', punchOut: 'Working / Active', hours: '00 hrs 35 mins', status: 'Present' }
+  };
+}
+
 const ReportsModule: React.FC = () => {
   const [banner, setBanner] = useState<string | null>(null);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const currentDateFormatted = new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-  useEffect(() => {
-    const fetchReportsData = async () => {
-      try {
-        const res = await fetch('/api/attendance');
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            setRecords(data);
-            return;
-          }
+  const loadReportsData = async () => {
+    const stored = getStoredPunches();
+
+    try {
+      const res = await fetch('/api/attendance');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          data.forEach(p => {
+            if (p.punchIn && p.punchIn !== '--:--:--') {
+              stored[p.empId] = {
+                empId: p.empId,
+                name: p.name || p.empId,
+                dept: p.dept || 'Technical Services',
+                punchIn: p.punchIn,
+                punchOut: p.punchOut || '--:--:--',
+                hours: p.hours || '00 hrs 30 mins',
+                status: 'Present'
+              };
+            }
+          });
         }
-      } catch (e) {}
-
-      const saved = localStorage.getItem('pulsotronic_admin_attendance');
-      if (saved) {
-        try {
-          setRecords(JSON.parse(saved));
-          return;
-        } catch (e) {}
       }
+    } catch (e) {}
 
-      const defaultEmps = [
-        { empId: 'PULSO001', name: 'Swapnil Kamthe', dept: 'Management', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
-        { empId: 'PULSO002', name: 'Mangesh Olokar', dept: 'Production & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
-        { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
-        { empId: 'PULSO004', name: 'Rupesh Naik', dept: 'Technical Services & Management', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
-        { empId: 'PULSO005', name: 'Siddhhesh Jadhav', dept: 'Design Department', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
-        { empId: 'PULSO006', name: 'Amol Suravade', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
-        { empId: 'PULSO007', name: 'Akshay', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
-        { empId: 'PULSO008', name: 'Sumit', dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
-        { empId: 'PULSO009', name: 'Monal Patil', dept: 'Sales & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' }
-      ];
-      setRecords(defaultEmps);
-    };
-    fetchReportsData();
+    const merged = defaultEmps.map(emp => stored[emp.empId] || emp);
+    setRecords(merged);
+  };
+
+  useEffect(() => {
+    loadReportsData();
   }, []);
 
   const reportsList = [
