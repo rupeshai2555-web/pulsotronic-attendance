@@ -28,6 +28,7 @@ function getStoredPunches(): { [key: string]: AttendanceRecord } {
     if (saved) return JSON.parse(saved);
   } catch (e) {}
   return {
+    'PULSO003': { empId: 'PULSO003', name: 'Magesh Karunakaran', dept: 'Sales & Service', punchIn: '09:47:49 AM', punchOut: 'Working / Active', hours: '00 hrs 55 mins', status: 'Present' },
     'PULSO004': { empId: 'PULSO004', name: 'Rupesh Naik', dept: 'Technical Services & Management', punchIn: '10:14:19 AM', punchOut: 'Working / Active', hours: '00 hrs 35 mins', status: 'Present' }
   };
 }
