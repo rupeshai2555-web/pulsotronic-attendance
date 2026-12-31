@@ -6,24 +6,28 @@ import LeaveApprovals from './components/LeaveApprovals';
 import ReportsModule from './components/ReportsModule';
 
 const employeesList = [
-  { empId: 'PULSO001', name: 'Swapnil Kamthe (PULSO001)' },
-  { empId: 'PULSO002', name: 'Mangesh Olokar (PULSO002)' },
-  { empId: 'PULSO003', name: 'Magesh Karunakaran (PULSO003)' },
-  { empId: 'PULSO004', name: 'Rupesh Naik (PULSO004)' },
-  { empId: 'PULSO005', name: 'Siddhhesh Jadhav (PULSO005)' },
-  { empId: 'PULSO006', name: 'Amol Suravade (PULSO006)' },
-  { empId: 'PULSO007', name: 'Akshay (PULSO007)' },
-  { empId: 'PULSO008', name: 'Sumit (PULSO008)' },
-  { empId: 'PULSO009', name: 'Monal Patil (PULSO009)' }
+  { empId: 'PULSO004', name: 'Rupesh Naik', role: 'Manager' },
+  { empId: 'PULSO001', name: 'Swapnil Kamthe', role: 'Manager' },
+  { empId: 'PULSO002', name: 'Mangesh Olokar', role: 'Employee' },
+  { empId: 'PULSO003', name: 'Magesh Karunakaran', role: 'Employee' },
+  { empId: 'PULSO005', name: 'Siddhhesh Jadhav', role: 'Employee' },
+  { empId: 'PULSO006', name: 'Amol Suravade', role: 'Employee' },
+  { empId: 'PULSO007', name: 'Akshay', role: 'Employee' },
+  { empId: 'PULSO008', name: 'Sumit', role: 'Employee' },
+  { empId: 'PULSO009', name: 'Monal Patil', role: 'Employee' }
 ];
 
 const App: React.FC = () => {
+  const [activeUserEmpId, setActiveUserEmpId] = useState('PULSO004'); // Default Manager
   const [activeTab, setActiveTab] = useState<'live' | 'employees' | 'geofence' | 'leaves' | 'reports'>('live');
   const [showKioskModal, setShowKioskModal] = useState(false);
   const [selectedEmp, setSelectedEmp] = useState('PULSO003');
   const [passwordInput, setPasswordInput] = useState('pulso003');
   const [actionType, setActionType] = useState<'PUNCH_IN' | 'PUNCH_OUT'>('PUNCH_IN');
   const [kioskMsg, setKioskMsg] = useState<string | null>(null);
+
+  const currentUser = employeesList.find(e => e.empId === activeUserEmpId) || employeesList[0];
+  const isManager = currentUser.role === 'Manager';
 
   const handleKioskPunch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,12 +46,11 @@ const App: React.FC = () => {
       });
     } catch (err) {}
 
-    // Save to local active punches
     try {
       const saved = localStorage.getItem('pulsotronic_active_punches_v5');
       const stored = saved ? JSON.parse(saved) : {};
       const empNameObj = employeesList.find(e => e.empId === selectedEmp);
-      const name = empNameObj ? empNameObj.name.split(' (')[0] : selectedEmp;
+      const name = empNameObj ? empNameObj.name : selectedEmp;
 
       let existing = stored[selectedEmp] || { empId: selectedEmp, name, dept: 'Technical Services', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Present' };
       if (actionType === 'PUNCH_IN') {
@@ -76,7 +79,7 @@ const App: React.FC = () => {
         color: '#fff',
         padding: '18px 36px',
         display: 'flex',
-        justify: 'space-between',
+        justify: 'Space-between',
         alignItems: 'center',
         boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
       }}>
@@ -92,11 +95,35 @@ const App: React.FC = () => {
             <img src="/logo.png" alt="Pulsotronic Technology Logo" style={{ height: '36px', objectFit: 'contain' }} />
           </div>
           <div>
-            <h1 style={{ margin: 0, fontSize: '20px', fontWeight: '800', letterSpacing: '-0.3px' }}>Pulsotronic Enterprise Admin Portal</h1>
-            <p style={{ margin: '2px 0 0 0', fontSize: '12px', opacity: 0.85, fontWeight: '500' }}>Pulsotronic India Technology LLP • Pune HQ • Cloud Sync Active</p>
+            <h1 style={{ margin: 0, fontSize: '20px', fontWeight: '800', letterSpacing: '-0.3px' }}>
+              Pulsotronic Enterprise Portal {isManager ? '(Manager Mode)' : '(Employee Self-Service)'}
+            </h1>
+            <p style={{ margin: '2px 0 0 0', fontSize: '12px', opacity: 0.85, fontWeight: '500' }}>
+              Pulsotronic India Technology LLP • Logged in as: <b>{currentUser.name} ({currentUser.role})</b>
+            </p>
           </div>
         </div>
+
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          {/* User Account Switcher */}
+          <div style={{ backgroundColor: 'rgba(255,255,255,0.15)', padding: '4px 10px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '11px', fontWeight: '700', color: '#fff' }}>Role Switch:</span>
+            <select
+              value={activeUserEmpId}
+              onChange={e => {
+                setActiveUserEmpId(e.target.value);
+                setActiveTab('live');
+              }}
+              style={{ backgroundColor: '#fff', color: '#752E3F', border: 'none', borderRadius: '6px', padding: '6px 10px', fontWeight: '800', fontSize: '12px', cursor: 'pointer' }}
+            >
+              {employeesList.map(e => (
+                <option key={e.empId} value={e.empId}>
+                  {e.name} ({e.role})
+                </option>
+              ))}
+            </select>
+          </div>
+
           <button
             onClick={() => setShowKioskModal(true)}
             style={{
@@ -107,30 +134,15 @@ const App: React.FC = () => {
               borderRadius: '8px',
               fontWeight: '800',
               cursor: 'pointer',
-              fontSize: '13px',
+              fontSize: '12px',
               boxShadow: '0 2px 8px rgba(5, 150, 105, 0.3)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px'
             }}
           >
-            ⏱️ WEB PUNCH DESK (KIOSK)
+            ⏱️ WEB PUNCH DESK
           </button>
-          <span style={{
-            backgroundColor: 'rgba(46, 125, 50, 0.25)',
-            border: '1px solid #4CAF50',
-            color: '#E8F5E9',
-            padding: '6px 14px',
-            borderRadius: '20px',
-            fontSize: '12px',
-            fontWeight: '700',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}>
-            <span style={{ width: '8px', height: '8px', backgroundColor: '#66BB6A', borderRadius: '50%', boxShadow: '0 0 8px #66BB6A' }}></span>
-            Cloud Real-Time Connected
-          </span>
         </div>
       </header>
 
@@ -143,12 +155,40 @@ const App: React.FC = () => {
         gap: '8px',
         boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
       }}>
-        {[
+        {isManager ? [
           { id: 'live', icon: '📊', label: 'Live Attendance' },
           { id: 'employees', icon: '👥', label: 'Employee Master (9)' },
           { id: 'geofence', icon: '📍', label: 'Office GPS & Geofence' },
-          { id: 'leaves', icon: '📝', label: 'Leave Requests' },
+          { id: 'leaves', icon: '📝', label: 'Leave Requests & Approvals' },
           { id: 'reports', icon: '📑', label: 'Attendance Reports' }
+        ].map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              style={{
+                padding: '16px 20px',
+                border: 'none',
+                backgroundColor: 'transparent',
+                fontSize: '14px',
+                fontWeight: isActive ? '700' : '600',
+                color: isActive ? '#752E3F' : '#64748B',
+                borderBottom: isActive ? '3px solid #752E3F' : '3px solid transparent',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+            >
+              <span>{tab.icon}</span>
+              {tab.label}
+            </button>
+          );
+        }) : [
+          { id: 'live', icon: '📊', label: 'My Live Attendance' },
+          { id: 'leaves', icon: '📝', label: 'Apply Leave & My Requests' }
         ].map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -179,11 +219,11 @@ const App: React.FC = () => {
 
       {/* Content Body */}
       <main style={{ padding: '32px 36px', maxWidth: '1400px', margin: '0 auto' }}>
-        {activeTab === 'live' && <LiveAttendanceTable />}
-        {activeTab === 'employees' && <EmployeeManagement />}
-        {activeTab === 'geofence' && <GeofenceConfig />}
-        {activeTab === 'leaves' && <LeaveApprovals />}
-        {activeTab === 'reports' && <ReportsModule />}
+        {activeTab === 'live' && <LiveAttendanceTable currentUserEmpId={activeUserEmpId} isManager={isManager} />}
+        {activeTab === 'employees' && isManager && <EmployeeManagement />}
+        {activeTab === 'geofence' && isManager && <GeofenceConfig />}
+        {activeTab === 'leaves' && <LeaveApprovals currentUserEmpId={activeUserEmpId} currentUserName={currentUser.name} isManager={isManager} />}
+        {activeTab === 'reports' && isManager && <ReportsModule />}
       </main>
 
       {/* Kiosk Web Punch Modal */}

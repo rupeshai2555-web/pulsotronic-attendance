@@ -10,6 +10,11 @@ interface AttendanceRecord {
   status: string;
 }
 
+interface Props {
+  currentUserEmpId?: string;
+  isManager?: boolean;
+}
+
 const defaultEmployees: AttendanceRecord[] = [
   { empId: 'PULSO001', name: 'Swapnil Kamthe', dept: 'Management', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
   { empId: 'PULSO002', name: 'Mangesh Olokar', dept: 'Production & Service', punchIn: '--:--:--', punchOut: '--:--:--', hours: '00 hrs 00 mins', status: 'Absent' },
@@ -39,7 +44,7 @@ function saveStoredPunches(punches: { [key: string]: AttendanceRecord }) {
   } catch (e) {}
 }
 
-const LiveAttendanceTable: React.FC = () => {
+const LiveAttendanceTable: React.FC<Props> = ({ currentUserEmpId = 'PULSO004', isManager = true }) => {
   const [employees, setEmployees] = useState<AttendanceRecord[]>([]);
   const [banner, setBanner] = useState<string | null>(null);
   const currentDateFormatted = new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -93,12 +98,16 @@ const LiveAttendanceTable: React.FC = () => {
 
   useEffect(() => {
     fetchAttendance();
-  }, []);
+  }, [currentUserEmpId]);
 
-  const totalCount = employees.length;
-  const presentCount = employees.filter(e => e.status === 'Present' || e.status === 'Late').length;
-  const punchedInCount = employees.filter(e => e.punchIn !== '--:--:--' && (e.punchOut === '--:--:--' || e.punchOut === 'Working / Active')).length;
-  const leaveCount = employees.filter(e => e.status === 'Leave').length;
+  const displayEmployees = isManager
+    ? employees
+    : employees.filter(e => e.empId === currentUserEmpId);
+
+  const totalCount = displayEmployees.length;
+  const presentCount = displayEmployees.filter(e => e.status === 'Present' || e.status === 'Late').length;
+  const punchedInCount = displayEmployees.filter(e => e.punchIn !== '--:--:--' && (e.punchOut === '--:--:--' || e.punchOut === 'Working / Active')).length;
+  const leaveCount = displayEmployees.filter(e => e.status === 'Leave').length;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -130,7 +139,9 @@ const LiveAttendanceTable: React.FC = () => {
         boxShadow: '0 4px 16px rgba(117, 46, 63, 0.25)'
       }}>
         <div>
-          <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '800' }}>Live Attendance Monitor</h3>
+          <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '800' }}>
+            {isManager ? 'Live Attendance Monitor (All Staff)' : 'My Live Attendance Record'}
+          </h3>
           <p style={{ margin: '4px 0 0 0', fontSize: '13px', opacity: 0.9 }}>Active Monitoring Date: <b>{currentDateFormatted}</b></p>
         </div>
         <button
@@ -156,13 +167,15 @@ const LiveAttendanceTable: React.FC = () => {
       </div>
 
       {/* Metric Cards Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isManager ? 'repeat(5, 1fr)' : 'repeat(3, 1fr)', gap: '20px' }}>
         {[
-          { label: 'Total Employees', val: totalCount, color: '#752E3F', border: '#752E3F', bg: '#FDF4F6' },
+          { label: isManager ? 'Total Employees' : 'My Roster Count', val: totalCount, color: '#752E3F', border: '#752E3F', bg: '#FDF4F6' },
           { label: 'Present Today', val: presentCount, color: '#059669', border: '#10B981', bg: '#ECFDF5' },
           { label: 'Currently Punched In', val: punchedInCount, color: '#0288D1', border: '#0288D1', bg: '#F0F9FF' },
-          { label: 'On Leave', val: leaveCount, color: '#D97706', border: '#F59E0B', bg: '#FFFBEB' },
-          { label: 'Pending Review', val: 0, color: '#7C3AED', border: '#8B5CF6', bg: '#F5F3FF' }
+          ...(isManager ? [
+            { label: 'On Leave', val: leaveCount, color: '#D97706', border: '#F59E0B', bg: '#FFFBEB' },
+            { label: 'Pending Review', val: 0, color: '#7C3AED', border: '#8B5CF6', bg: '#F5F3FF' }
+          ] : [])
         ].map((card, i) => (
           <div key={i} style={{
             backgroundColor: '#ffffff',
@@ -190,7 +203,7 @@ const LiveAttendanceTable: React.FC = () => {
         border: '1px solid #E2E8F0'
       }}>
         <h3 style={{ margin: '0 0 20px 0', color: '#752E3F', fontSize: '17px', fontWeight: '800' }}>
-          Live Employee Attendance Roster ({currentDateFormatted})
+          {isManager ? `Live Employee Attendance Roster (${currentDateFormatted})` : `My Attendance Record (${currentDateFormatted})`}
         </h3>
         <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0', fontSize: '14px' }}>
           <thead>
@@ -205,7 +218,7 @@ const LiveAttendanceTable: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {employees.map((emp, i) => (
+            {displayEmployees.map((emp, i) => (
               <tr key={emp.empId} style={{
                 backgroundColor: i % 2 === 0 ? '#F8FAFC' : '#ffffff',
                 borderBottom: '1px solid #E2E8F0',
